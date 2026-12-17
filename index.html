@@ -59,8 +59,7 @@ th{font-size:.72rem;text-transform:uppercase;color:var(--mut)}
 </style>
 </head>
 <body>
-<div id="auth" hidden><form id="af" class="card"><h1>Administrasi Kelas PAI</h1><p style="color:var(--mut)">SDN Kalisari</p>
-<label class="f">Email<input name="email" type="email" required></label>
+<div id="auth" hidden><form id="af" class="card"><h1>Administrasi Kelas PAI</h1><label class="f">Email<input name="email" type="email" required></label>
 <label class="f" style="margin-top:12px">Kata sandi<input name="password" type="password" minlength="6" required></label>
 <div class="row" style="margin-top:16px"><button>Masuk</button><button type="button" id="reg" class="sec">Daftar</button></div></form></div>
 <div id="app" hidden><nav id="nav" aria-label="Menu utama"></nav><main id="main"></main></div>
@@ -102,7 +101,7 @@ async function boot(){
  let m=await q(sb.from('mapel').select('*').eq('nama',MAPEL_PAI).maybeSingle());if(!m)m=await q(sb.from('mapel').insert({nama:MAPEL_PAI}).select().single());st.mapel=m;
  st.jenis=await q(sb.from('jenis_nilai').select('*').order('urut'));
  if(!st.jenis.length){await q(sb.from('jenis_nilai').insert(DEF.map(([nama,bobot])=>({nama,bobot}))));st.jenis=await q(sb.from('jenis_nilai').select('*').order('urut'))}
- await loadKelas();go('dashboard');
+ await loadKelas();await syncLibur(true).catch(()=>{});go('dashboard');
 }
 async function loadKelas(){st.rombel=await q(sb.from('rombel').select('*').eq('tahun_ajaran',TA).order('nama'));
  if(!st.rombel.some(r=>r.id===st.rid))st.rid=st.rombel[0]?.id||''}
@@ -126,7 +125,7 @@ async function vDash(){
  const jd=hr&&st.rombel.length?await q(sb.from('jadwal').select('*').eq('hari',hr).in('rombel_id',st.rombel.map(r=>r.id)).order('jam_mulai')):[];
  const ag=await q(sb.from('kalender').select('*').eq('tanggal',ymd(new Date())));
  const L=st.siswa.filter(s=>s.jk==='L').length,P=st.siswa.filter(s=>s.jk==='P').length;
- $('#main').innerHTML=`<div class="hero"><span class="badge" style="background:rgba(255,255,255,.18);color:#fff">SDN Kalisari · TA ${TA}</span>
+ $('#main').innerHTML=`<div class="hero"><span class="badge" style="background:rgba(255,255,255,.18);color:#fff">TA ${TA}</span>
  <h1 style="margin-top:10px;color:#fff">Selamat Datang, ${esc(st.profil.nama||'Guru')}</h1></div>
  <div class="grid" style="margin-bottom:16px">
  <div class="card" style="margin:0"><div style="color:var(--mut);font-size:.8rem">TOTAL SISWA</div><div class="big">${st.siswa.length}</div><div style="color:var(--mut);font-size:.82rem">${L} L · ${P} P</div></div>
@@ -142,7 +141,7 @@ async function vKelas(){
  $('#main').innerHTML=`<div class="head"><div><h1>Manajemen Kelas</h1><p style="color:var(--mut);margin:0">Tahun ajaran ${TA}</p></div><div class="acts"><button id="tk">+ Tambah Kelas</button></div></div>
  ${st.rombel.length?`<div class="grid">${st.rombel.map(r=>`<div class="card" style="margin:0"><div class="head" style="margin-bottom:10px"><div><b style="font-size:1.1rem">${esc(r.nama)}</b><div style="color:var(--mut);font-size:.85rem">TA ${esc(r.tahun_ajaran)}</div></div><span class="badge ok">Aktif</span></div>
  <div class="item" style="border-bottom:0"><span>Jumlah siswa</span><b>${c[r.id]||0}</b></div>
- <div class="acts" style="margin-top:10px"><button class="sec" data-lihat="${r.id}" style="flex:1">Lihat Siswa</button><button class="sec ico" data-edit="${r.id}" aria-label="Ubah">✎</button><button class="dng ico" data-hapus="${r.id}" aria-label="Hapus">🗑</button></div></div>`).join('')}</div>`:'<div class="empty">Belum ada kelas.</div>'}`;
+ <div class="acts" style="margin-top:10px"><button class="sec" data-lihat="${r.id}" style="flex:1">Lihat Siswa</button><button class="sec" data-naik="${r.id}" style="flex:1">Naik Kelas</button><button class="sec ico" data-edit="${r.id}" aria-label="Ubah">✎</button><button class="dng ico" data-hapus="${r.id}" aria-label="Hapus">🗑</button></div></div>`).join('')}</div>`:'<div class="empty">Belum ada kelas.</div>'}`;
  $('#tk').onclick=async()=>{const n=prompt('Nama kelas (contoh: 1A):');if(!n||!n.trim())return;
   await q(sb.from('rombel').insert({nama:n.trim(),tahun_ajaran:TA}));await loadKelas();go('kelas')};
  $$('[data-edit]').forEach(b=>b.onclick=async()=>{const r=st.rombel.find(x=>x.id===b.dataset.edit);const n=prompt('Ubah nama kelas:',r.nama);
@@ -150,6 +149,7 @@ async function vKelas(){
  $$('[data-hapus]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus kelas beserta seluruh siswanya?'))return;
   await q(sb.from('rombel').delete().eq('id',b.dataset.hapus));await loadKelas();go('kelas')});
  $$('[data-lihat]').forEach(b=>b.onclick=()=>{st.filterKelas=b.dataset.lihat;go('siswa')});
+ $$('[data-naik]').forEach(b=>b.onclick=()=>formNaik(st.rombel.find(x=>x.id===b.dataset.naik)));
 }
 
 /* siswa */
@@ -184,6 +184,25 @@ function formSiswa(s){
   const row={nama:v.nama.trim(),nisn:v.nisn.trim()||null,jk:v.jk||null,rombel_id:v.rombel_id,kontak:v.kontak.trim()||null};
   if(s)await q(sb.from('siswa').update(row).eq('id',s.id));else await q(sb.from('siswa').insert(row));
   d.remove();toast('Data siswa tersimpan');go('siswa')};
+}
+function formNaik(r){
+ const sw=st.siswa.filter(s=>s.rombel_id===r.id);
+ const d=document.createElement('div');
+ d.innerHTML=`<div class="card" style="position:fixed;left:12px;right:12px;bottom:12px;max-width:520px;margin:auto;z-index:8;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:85vh;overflow:auto"><h2>Naik Kelas: ${esc(r.nama)}</h2>
+ <form id="fnk"><div class="row"><label class="f">Tujuan<select name="tuj"><option value="__baru__">+ Buat kelas baru</option>${st.rombel.filter(x=>x.id!==r.id).map(x=>`<option value="${x.id}">${esc(x.nama)} (${esc(x.tahun_ajaran)})</option>`).join('')}</select></label></div>
+ <div class="row" id="nb"><label class="f">Nama kelas baru<input name="nama" placeholder="Contoh: 6A"></label><label class="f">Tahun ajaran baru<input name="ta" value="2027/2028"></label></div>
+ <h2 style="font-size:1rem">Pilih siswa yang naik</h2>
+ ${sw.map(s=>`<label style="display:flex;gap:8px;padding:6px 0"><input type="checkbox" name="sid" value="${s.id}" checked>${esc(s.nama)}</label>`).join('')||'<div class="empty">Tidak ada siswa</div>'}
+ <div class="row"><button>Proses Naik Kelas</button><button type="button" class="sec" id="bt">Batal</button></div></form></div>`;
+ document.body.appendChild(d);$('#bt',d).onclick=()=>d.remove();
+ const tj=$('[name=tuj]',d);tj.onchange=()=>$('#nb',d).hidden=tj.value!=='__baru__';
+ $('#fnk',d).onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
+  const ids=f.getAll('sid');if(!ids.length)return toast('Pilih minimal satu siswa',1);
+  let tuj=f.get('tuj');
+  if(tuj==='__baru__'){const n=(f.get('nama')||'').trim();if(!n)return toast('Isi nama kelas baru',1);
+   tuj=(await q(sb.from('rombel').insert({nama:n,tahun_ajaran:(f.get('ta')||'').trim()}).select().single())).id}
+  await q(sb.from('siswa').update({rombel_id:tuj}).in('id',ids));
+  d.remove();toast('Siswa berhasil naik kelas');go('kelas')};
 }
 function importSiswa(){
  if(!st.rombel.length)return toast('Tambah kelas dulu',1);
@@ -220,21 +239,88 @@ async function vJadwal(){
 }
 
 /* kalender pendidikan */
+const LIBUR=`2026-01-01|Tahun Baru 2026 Masehi
+2026-01-16|Isra Mi'raj Nabi Muhammad SAW
+2026-02-16|Cuti bersama Tahun Baru Imlek 2577
+2026-02-17|Tahun Baru Imlek 2577 Kongzili
+2026-03-18|Cuti bersama Hari Suci Nyepi
+2026-03-19|Hari Suci Nyepi (Tahun Baru Saka 1948)
+2026-03-20|Cuti bersama Idul Fitri 1447 H
+2026-03-21|Idul Fitri 1447 H
+2026-03-22|Idul Fitri 1447 H
+2026-03-23|Cuti bersama Idul Fitri 1447 H
+2026-03-24|Cuti bersama Idul Fitri 1447 H
+2026-04-03|Wafat Yesus Kristus
+2026-04-05|Kebangkitan Yesus Kristus (Paskah)
+2026-05-01|Hari Buruh Internasional
+2026-05-14|Kenaikan Yesus Kristus
+2026-05-15|Cuti bersama Kenaikan Yesus Kristus
+2026-05-27|Hari Raya Idul Adha 1447 H
+2026-05-28|Cuti bersama Idul Adha 1447 H
+2026-05-31|Hari Raya Waisak 2570 BE
+2026-06-01|Hari Lahir Pancasila
+2026-06-16|Tahun Baru Islam 1448 H
+2026-08-17|Proklamasi Kemerdekaan RI
+2026-08-25|Maulid Nabi Muhammad SAW
+2026-12-24|Cuti bersama Kelahiran Yesus Kristus
+2026-12-25|Kelahiran Yesus Kristus
+2027-01-01|Tahun Baru 2027 Masehi
+2027-01-05|Isra Mi'raj Nabi Muhammad SAW 1448 H
+2027-02-05|Cuti bersama Tahun Baru Imlek 2578
+2027-02-06|Tahun Baru Imlek 2578 Kongzili
+2027-03-08|Hari Suci Nyepi (Tahun Baru Saka 1949)
+2027-03-09|Cuti bersama Idul Fitri 1448 H
+2027-03-10|Idul Fitri 1448 H
+2027-03-11|Idul Fitri 1448 H
+2027-03-12|Cuti bersama Idul Fitri 1448 H
+2027-03-15|Cuti bersama Idul Fitri 1448 H
+2027-03-25|Cuti bersama Wafat Yesus Kristus
+2027-03-26|Wafat Yesus Kristus
+2027-03-28|Kebangkitan Yesus Kristus (Paskah)
+2027-05-01|Hari Buruh Internasional
+2027-05-06|Kenaikan Yesus Kristus
+2027-05-17|Hari Raya Idul Adha 1448 H
+2027-05-18|Cuti bersama Idul Adha 1448 H
+2027-05-19|Cuti bersama Hari Raya Waisak 2571 BE
+2027-05-20|Hari Raya Waisak 2571 BE
+2027-06-01|Hari Lahir Pancasila
+2027-06-06|Tahun Baru Islam 1449 H
+2027-08-15|Maulid Nabi Muhammad SAW
+2027-08-17|Proklamasi Kemerdekaan RI
+2027-12-24|Cuti bersama Kelahiran Yesus Kristus
+2027-12-25|Kelahiran Yesus Kristus
+2027-12-26|Isra Mi'raj Nabi Muhammad SAW 1449 H`.split('\n').map(l=>{const[tanggal,keterangan]=l.split('|');return{tanggal,keterangan}});
+const TETAP=[['01-01','Tahun Baru Masehi','libur_nasional'],['05-01','Hari Buruh Internasional','libur_nasional'],['06-01','Hari Lahir Pancasila','libur_nasional'],['08-17','Proklamasi Kemerdekaan RI','libur_nasional'],['12-25','Kelahiran Yesus Kristus','libur_nasional'],
+['04-21','Hari Kartini','kegiatan'],['05-02','Hari Pendidikan Nasional','kegiatan'],['05-20','Hari Kebangkitan Nasional','kegiatan'],['06-05','Hari Lingkungan Hidup Sedunia','kegiatan'],['07-01','Hari Bhayangkara','kegiatan'],['07-23','Hari Anak Nasional','kegiatan'],['08-14','Hari Pramuka','kegiatan'],['10-01','Hari Kesaktian Pancasila','kegiatan'],['10-28','Hari Sumpah Pemuda','kegiatan'],['11-10','Hari Pahlawan','kegiatan'],['11-25','Hari Guru Nasional','kegiatan'],['12-22','Hari Ibu','kegiatan']];
+// auto: hanya jika tahun berjalan belum punya data kalender; manual: selalu tambah yang belum ada
+async function syncLibur(auto){
+ const y=new Date().getFullYear();
+ const ada=await q(sb.from('kalender').select('tanggal').gte('tanggal',`${y}-01-01`).lte('tanggal',`${y+1}-12-31`));
+ if(auto&&ada.some(x=>x.tanggal.startsWith(y)))return 0;
+ const have=new Set(ada.map(x=>x.tanggal));
+ const tetap=[y,y+1].flatMap(v=>TETAP.map(([md,k,j])=>({tanggal:`${v}-${md}`,keterangan:k,jenis:j})));
+ const moveable=LIBUR.filter(x=>x.tanggal.startsWith(y)||x.tanggal.startsWith(y+1)).map(x=>({...x,jenis:'libur_nasional'}));
+ const map=new Map([...tetap,...moveable].map(x=>[x.tanggal,x]));
+ const baru=[...map.values()].filter(x=>!have.has(x.tanggal));
+ if(baru.length)await q(sb.from('kalender').insert(baru));
+ return baru.length;
+}
 async function vKal(){
  const[a,z]=range(st.bln);
  const ev=await q(sb.from('kalender').select('*').gte('tanggal',a).lt('tanggal',z).order('tanggal'));
  const[y,m]=st.bln.split('-').map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate(),today=ymd(new Date());
  const cells=[...Array(first).fill(null),...[...Array(n)].map((_,i)=>i+1)];while(cells.length%7)cells.push(null);
  $('#main').innerHTML=`<div class="head"><div><h1>Kalender Pendidikan</h1><p style="color:var(--mut);margin:0">Tambah agenda atau libur</p></div>
- <div class="acts"><input type="month" id="bln" value="${st.bln}" style="max-width:200px"><button id="ta">+ Tambah Agenda</button></div></div>
+ <div class="acts"><input type="month" id="bln" value="${st.bln}" style="max-width:200px"><button class="sec" id="sl">Sinkron Libur</button><button id="ta">+ Tambah Agenda</button></div></div>
  <div class="row"><div class="card" style="flex:3;margin:0"><div class="cal">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(h=>`<div class="h">${h}</div>`).join('')}
- ${cells.map((d,i)=>{if(!d)return '<div></div>';const ds=`${st.bln}-${String(d).padStart(2,'0')}`;const e2=ev.filter(x=>x.tanggal===ds);const mg=i%7===6;
+ ${cells.map((d,i)=>{if(!d)return '<div></div>';const ds=`${st.bln}-${String(d).padStart(2,'0')}`;const e2=ev.filter(x=>x.tanggal===ds);const mg=i%7===6||e2.some(x=>x.jenis==='libur_nasional');
  return `<div class="${mg?'mg':''}" style="${ds===today?'border:2px solid var(--pri)':''}"><b>${d}</b>${e2.map(x=>`<span class="tag" title="${esc(x.keterangan||'')}">${esc(x.keterangan||JK[x.jenis])}</span>`).join('')}</div>`}).join('')}</div></div>
  <div class="card" style="flex:1;min-width:220px;margin:0"><h2>Agenda Bulan Ini <span class="badge">${ev.length} Agenda</span></h2>
  ${ev.map(x=>`<div class="item"><span>${esc(x.tanggal.slice(8))} · ${JK[x.jenis]}${x.keterangan?' · '+esc(x.keterangan):''}</span><button class="dng ico" data-id="${x.id}" aria-label="Hapus">🗑</button></div>`).join('')||'<div class="empty">Belum ada agenda.</div>'}</div></div>`;
  $('#bln').onchange=e=>{st.bln=e.target.value||st.bln;go('kalender')};
  $('#ta').onclick=()=>{const t=prompt('Tanggal (YYYY-MM-DD):',today);if(!t)return;const j=prompt('Jenis: libur_nasional / libur_sekolah / asesmen / kegiatan','kegiatan');
   const k=prompt('Keterangan:','');q(sb.from('kalender').insert({tanggal:t,jenis:j,keterangan:k||null})).then(()=>{st.bln=t.slice(0,7);go('kalender')})};
+ $('#sl').onclick=async()=>{const n=await syncLibur();toast(n?`${n} tanggal ditambahkan`:'Kalender sudah lengkap');go('kalender')};
  $$('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus agenda ini?'))return;await q(sb.from('kalender').delete().eq('id',b.dataset.id));go('kalender')});
 }
 
