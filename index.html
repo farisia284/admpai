@@ -43,11 +43,20 @@ th{font-size:.72rem;text-transform:uppercase;color:var(--mut)}
 .seg span{display:grid;place-items:center;min-width:44px;padding:0 8px;min-height:44px;border:1px solid #cfd4dc;border-radius:10px;font-weight:700}
 .seg input:focus-visible+span{outline:3px solid #f59e0b;outline-offset:2px}
 .seg input:checked+span{background:var(--pri);color:#fff;border-color:var(--pri)}
-.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cal div{min-height:70px;border:1px solid var(--line);border-radius:10px;padding:4px;font-size:.8rem;overflow:hidden}
-.cal .h{min-height:auto;border:0;font-weight:700;color:var(--mut);text-align:center}
-.cal .mg{background:#fef3f2;color:var(--bad)}
-.cal .tag{display:block;background:#4f46e5;color:#fff;border-radius:6px;padding:1px 4px;margin-top:3px;font-size:.7rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal>div{min-height:64px;border:1px solid var(--line);border-radius:10px;padding:4px;font-size:.8rem;cursor:pointer}
+.cal>.h{min-height:0;border:0;font-weight:700;color:var(--mut);text-align:center;cursor:default}
+.cal>.mg{background:#fef3f2;color:var(--bad)}.cal>.now{border:2px solid var(--pri)}
+.cal .tag{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:#fff;border-radius:6px;padding:1px 4px;margin-top:3px;font-size:.68rem;line-height:1.3;overflow-wrap:anywhere}
+.libur_nasional{background:#b42318}.libur_sekolah{background:#b54708}.asesmen{background:#6d28d9}.kegiatan{background:#175cd3}
+.kal{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(260px,1fr);gap:14px;align-items:start}
+@media(max-width:600px){.cal{gap:2px}.cal>div{min-height:48px;padding:2px}.cal .tag{display:block;height:6px;font-size:0;padding:0}}
+@media(max-width:1000px){.kal{grid-template-columns:minmax(0,1fr)}}
+.kal .card{margin:0}.ag{max-height:520px;overflow:auto}
+.tgl{color:#fff;border-radius:8px;min-width:48px;text-align:center;padding:4px 6px;font-size:.82rem}
+.ket{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;font-size:.78rem;color:var(--mut)}.ket i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.nb{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.nb h2{margin:0;font-size:1.2rem;text-transform:capitalize}
+.bl{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.bl button{padding:0 4px}.bl button[aria-current]{background:var(--pri);color:#fff}
 #auth{min-height:100vh;display:grid;place-items:center;padding:16px}#auth form{width:100%;max-width:380px}
 #toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;z-index:9;display:none}
 #toast.show{display:block}#toast.bad{background:var(--bad)}
@@ -355,22 +364,29 @@ async function vKal(){
  const ev=await q(sb.from('kalender').select('*').gte('tanggal',a).lt('tanggal',z).order('tanggal'));
  const[y,m]=st.bln.split('-').map(Number),first=(new Date(y,m-1,1).getDay()+6)%7,n=new Date(y,m,0).getDate(),today=ymd(new Date());
  const cells=[...Array(first).fill(null),...[...Array(n)].map((_,i)=>i+1)];while(cells.length%7)cells.push(null);
- $('#main').innerHTML=`<div class="head"><div><h1>Kalender Pendidikan — <span id="jb" style="cursor:pointer;text-decoration:underline">${bulan(st.bln)}</span></h1><p style="color:var(--mut);margin:0">Tambah agenda atau libur</p></div>
- <div class="acts"><input type="month" id="bln" value="${st.bln}" style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none"><button class="sec" id="ik">Impor Kalender</button><button class="sec" id="tk">Unduh Template</button><button class="sec" id="sl">Sinkron Libur</button><button id="ta">+ Tambah Agenda</button></div></div>
- <div class="row"><div class="card" style="flex:3;margin:0"><div class="cal">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(h=>`<div class="h">${h}</div>`).join('')}
- ${cells.map((d,i)=>{if(!d)return '<div></div>';const ds=`${st.bln}-${String(d).padStart(2,'0')}`;const e2=ev.filter(x=>x.tanggal===ds);const mg=i%7===6||e2.some(x=>x.jenis==='libur_nasional');
- return `<div data-d="${ds}" class="${mg?'mg':''}" style="cursor:pointer;${ds===today?'border:2px solid var(--pri)':''}"><b>${d}</b>${e2.map(x=>`<span class="tag" title="${esc(x.keterangan||'')}">${esc(x.keterangan||JK[x.jenis])}</span>`).join('')}</div>`}).join('')}</div></div>
- <div class="card" style="flex:1;min-width:220px;margin:0"><h2>Agenda Bulan Ini <span class="badge">${ev.length} Agenda</span></h2>
- ${ev.map(x=>`<div class="item"><span>${esc(x.tanggal.slice(8))} · ${JK[x.jenis]}${x.keterangan?' · '+esc(x.keterangan):''}</span><button class="dng ico" data-id="${x.id}" aria-label="Hapus">🗑</button></div>`).join('')||'<div class="empty">Belum ada agenda.</div>'}</div></div>`;
- $('#bln').onchange=e=>{st.bln=e.target.value||st.bln;go('kalender')};
+ const y0=+TA.slice(0,4),daftarBln=[...Array(12)].map((_,i)=>ymd(new Date(y0,6+i,1)).slice(0,7));
+ const geser=k=>ymd(new Date(y,m-1+k,1)).slice(0,7);
+ // hari berurutan dengan agenda sama digabung satu baris
+ const grup=[];for(const x of ev){const g=grup.find(g=>g.jenis===x.jenis&&g.keterangan===x.keterangan&&+x.tanggal.slice(8)-g.z<=1+(new Date(x.tanggal+'T00:00').getDay()===1));
+  if(g){g.z=+x.tanggal.slice(8);g.ids.push(x.id)}else grup.push({...x,a:+x.tanggal.slice(8),z:+x.tanggal.slice(8),ids:[x.id]})}
+ $('#main').innerHTML=`<div class="head"><div><h1>Kalender Pendidikan</h1><p style="color:var(--mut);margin:0">Ketuk tanggal untuk menambah agenda</p></div>
+ <div class="acts"><button class="sec" id="ik">Impor Kalender</button><button class="sec" id="tk">Unduh Template</button><button class="sec" id="sl">Sinkron Libur</button><button id="ta">+ Tambah Agenda</button></div></div>
+ <div class="card" style="padding:12px"><div class="nb"><button class="sec ico" data-bln="${geser(-1)}" aria-label="Bulan sebelumnya">‹</button><h2 aria-live="polite">${bulan(st.bln)}</h2><button class="sec ico" data-bln="${geser(1)}" aria-label="Bulan berikutnya">›</button></div>
+ <div class="bl">${daftarBln.map(b=>`<button class="sec" data-bln="${b}"${b===st.bln?' aria-current="true"':''}>${new Date(b+'-01T00:00').toLocaleDateString('id-ID',{month:'short'})} <small>${b.slice(2,4)}</small></button>`).join('')}</div></div>
+ <div class="kal"><div class="card"><div class="cal">${['Sen','Sel','Rab','Kam','Jum','Sab','Min'].map(h=>`<div class="h">${h}</div>`).join('')}
+ ${cells.map((d,i)=>{if(!d)return '<span></span>';const ds=`${st.bln}-${String(d).padStart(2,'0')}`;const e2=ev.filter(x=>x.tanggal===ds);const mg=i%7===6||e2.some(x=>x.jenis.startsWith('libur'));
+ return `<div data-d="${ds}" role="button" tabindex="0" aria-label="${d} ${esc(e2.map(x=>x.keterangan||JK[x.jenis]).join(', '))}" class="${mg?'mg':''}${ds===today?' now':''}"><b>${d}</b>${e2.map(x=>`<span class="tag ${x.jenis}" title="${esc(x.keterangan||'')}">${esc(x.keterangan||JK[x.jenis])}</span>`).join('')}</div>`}).join('')}</div>
+ <div class="ket">${Object.entries(JK).map(([k,v])=>`<span><i class="${k}"></i>${v}</span>`).join('')}</div></div>
+ <div class="card"><h2>Agenda bulan ini <span class="badge">${grup.length}</span></h2><div class="ag">
+ ${grup.map(g=>`<div class="item"><b class="tgl ${g.jenis}">${g.a}${g.z>g.a?'–'+g.z:''}</b><span style="flex:1">${esc(g.keterangan||JK[g.jenis])}<br><small style="color:var(--mut)">${JK[g.jenis]}</small></span><button class="dng ico" data-id="${g.ids}" aria-label="Hapus">🗑</button></div>`).join('')||'<div class="empty">Belum ada agenda.</div>'}</div></div></div>`;
+ $$('[data-bln]').forEach(b=>b.onclick=()=>{st.bln=b.dataset.bln;go('kalender')});
  const add=t=>{if(!t)return;const j=prompt('Jenis: libur_nasional / libur_sekolah / asesmen / kegiatan','kegiatan');if(!j)return;
   const k=prompt('Keterangan:','');q(sb.from('kalender').insert({tanggal:t,jenis:j,keterangan:k||null})).then(()=>{st.bln=t.slice(0,7);go('kalender')})};
 $('#ik').onclick=imporKalender;$('#tk').onclick=templateKalender;
  $('#ta').onclick=()=>add(prompt('Tanggal (YYYY-MM-DD):',today));
- $$('[data-d]').forEach(c=>c.onclick=()=>add(c.dataset.d));
- $('#jb').onclick=()=>$('#bln').showPicker();
+ $$('[data-d]').forEach(c=>{c.onclick=()=>add(c.dataset.d);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();add(c.dataset.d)}}});
  $('#sl').onclick=async()=>{const n=await syncLibur();toast(n?`${n} tanggal ditambahkan`:'Kalender sudah lengkap');go('kalender')};
- $$('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus agenda ini?'))return;await q(sb.from('kalender').delete().eq('id',b.dataset.id));go('kalender')});
+ $$('[data-id]').forEach(b=>b.onclick=async()=>{const ids=b.dataset.id.split(',');if(!confirm(ids.length>1?`Hapus agenda ini (${ids.length} hari)?`:'Hapus agenda ini?'))return;await q(sb.from('kalender').delete().in('id',ids));go('kalender')});
 }
 
 /* presensi */
@@ -711,17 +727,32 @@ function bacaKalender(rows){
 function templateKalender(){const wb=XLSX.utils.book_new(),y=TA.slice(0,4);
  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Tanggal mulai','Tanggal selesai','Jenis','Keterangan'],[`${y}-07-13`,`${y}-07-15`,'kegiatan','MPLS'],[`${y}-12-21`,`${y}-12-31`,'libur sekolah','Libur semester 1']]),'Kalender');
  XLSX.writeFile(wb,'template-kalender.xlsx')}
+// peristiwa sama di hari sama hanya disimpan sekali; peristiwa berbeda tetap keduanya
+const umum=x=>/^(libur (umum|hari besar|keagamaan|sekitar)|upacara)/i.test(x.keterangan||'');
+function kembar(a,b){
+ const k=x=>(x.keterangan||JK[x.jenis]).trim().toLowerCase(),libur=x=>x.jenis.startsWith('libur');
+ return k(a)===k(b)||(a.jenis==='libur_nasional'&&b.jenis==='libur_nasional')||
+  (libur(a)&&libur(b)&&/idul fitri/.test(k(a))&&/idul fitri/.test(k(b)))||
+  [[a,b],[b,a]].some(([x,y])=>/^upacara hari besar/.test(k(x))&&y.jenis==='kegiatan'&&/^hari /.test(k(y)));
+}
+function rapikan(ada,masuk){
+ const skor=x=>(x.jenis==='libur_nasional'?2:0)+(umum(x)?0:1),simpan=[];
+ for(const x of[...ada,...masuk].sort((a,b)=>skor(b)-skor(a)))if(!simpan.some(y=>y.tanggal===x.tanggal&&kembar(x,y)))simpan.push(x);
+ return{baru:simpan.filter(x=>!x.id),buang:ada.filter(x=>!simpan.includes(x)).map(x=>x.id)};
+}
 const imporKalender=()=>pilihFile('.xlsx,.xls,.csv',false,async([f])=>{
  const wb=XLSX.read(await f.arrayBuffer(),{raw:/\.csv$/i.test(f.name)});
  const{out,salah}=bacaKalender(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}));
  if(salah.length)return toast(`Tidak diimpor. Periksa baris: ${salah.slice(0,8).join(', ')}`,1);
  if(!out.length)return toast('File kosong',1);
- const t=out.map(x=>x.tanggal).sort(),kunci=x=>x.tanggal+'|'+x.jenis+'|'+(x.keterangan||'');
- const ada=new Set((await q(sb.from('kalender').select('*').gte('tanggal',t[0]).lte('tanggal',t.at(-1)))).map(kunci));
- const baru=[...new Map(out.map(x=>[kunci(x),x])).values()].filter(x=>!ada.has(kunci(x)));
- if(!baru.length)return toast('Semua tanggal sudah ada');
- if(!confirm(`Impor ${baru.length} tanggal ke Kalender Pendidikan?`))return;
- await q(sb.from('kalender').insert(baru));st.bln=t[0].slice(0,7);toast(`${baru.length} tanggal diimpor`);go('kalender');
+ const t=out.map(x=>x.tanggal).sort();
+ const ada=await q(sb.from('kalender').select('*').gte('tanggal',t[0]).lte('tanggal',t.at(-1)));
+ const{baru,buang}=rapikan(ada,out);
+ if(!baru.length&&!buang.length)return toast('Semua tanggal sudah ada');
+ if(!confirm(`Tambah ${baru.length} agenda${buang.length?`, gabungkan ${buang.length} agenda ganda`:''}?`))return;
+ if(baru.length)await q(sb.from('kalender').insert(baru));
+ if(buang.length)await q(sb.from('kalender').delete().in('id',buang));
+ st.bln=t[0].slice(0,7);toast(`${baru.length} agenda diimpor`);go('kalender');
 });
 
 /* catatan siswa */
