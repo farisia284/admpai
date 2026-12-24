@@ -223,17 +223,19 @@ async function vJadwal(){
  $('#main').innerHTML=`<div class="card"><div class="row" style="margin:0;justify-content:space-between">
  <select id="fj" style="max-width:220px"><option value="">Semua Kelas</option>${st.rombel.map(x=>`<option value="${x.id}"${x.id===fk?' selected':''}>${esc(x.nama)}</option>`).join('')}</select>
  <button id="tj">+ Tambah Jadwal</button></div></div>
- <div class="grid">${[1,2,3,4,5,6].map(h=>{const sesi=rows.filter(x=>x.hari===h);return `<div class="card" style="margin:0">
- <div class="head" style="margin-bottom:8px"><b>${HARI[h]}</b><span class="badge">${sesi.length} Sesi</span></div>
+ <div class="grid">${[1,2,3,4,5,6].map(h=>{const sesi=rows.filter(x=>x.hari===h);return `<div class="card" data-hari="${h}" style="margin:0;cursor:pointer">
+ <div class="head" style="margin-bottom:8px"><button class="sec" aria-label="Tambah jadwal ${HARI[h]}">${HARI[h]} +</button><span class="badge">${sesi.length} Sesi</span></div>
  ${sesi.map(x=>`<div class="item"><span>${esc(x.jam_mulai)}${x.jam_selesai?'–'+esc(x.jam_selesai):''} · ${esc(rn(x.rombel_id))}</span><button class="dng ico" data-id="${x.id}" aria-label="Hapus">🗑</button></div>`).join('')||'<div class="empty" style="padding:10px">Tidak ada jadwal</div>'}
  </div>`}).join('')}</div>`;
  $('#fj').onchange=e=>{st.filterJadwal=e.target.value;go('jadwal')};
- $('#tj').onclick=()=>{if(!st.rombel.length)return toast('Tambah kelas dulu',1);
-  const h=+prompt('Hari (1=Senin … 6=Sabtu):','1');if(!(h>=1&&h<=6))return;
-  const jm=prompt('Jam mulai (HH:MM):','07:00');if(!jm)return;const js=prompt('Jam selesai (HH:MM):','07:35');
+ const tambah=h=>{if(!st.rombel.length)return toast('Tambah kelas dulu',1);
+  h||=+prompt('Hari (1=Senin … 6=Sabtu):','1');if(!(h>=1&&h<=6))return;
+  const jm=prompt(`Jadwal ${HARI[h]}. Jam mulai (HH:MM):`,'07:00');if(!jm)return;const js=prompt('Jam selesai (HH:MM):','07:35');
   const kn=st.rombel.length===1?st.rombel[0].nama:prompt('Nama kelas:',st.rombel[0].nama)||'';
   const k=st.rombel.find(x=>x.nama.toLowerCase()===kn.trim().toLowerCase());if(!k)return toast('Nama kelas tidak ditemukan',1);
   q(sb.from('jadwal').insert({hari:h,rombel_id:k.id,mapel_id:st.mapel.id,jam_mulai:jm,jam_selesai:js||null})).then(()=>go('jadwal'))};
+ $('#tj').onclick=()=>tambah();
+ $$('[data-hari]').forEach(c=>c.onclick=e=>{if(!e.target.closest('[data-id]'))tambah(+c.dataset.hari)});
  $$('[data-id]').forEach(b=>b.onclick=async()=>{if(!confirm('Hapus jadwal ini?'))return;await q(sb.from('jadwal').delete().eq('id',b.dataset.id));go('jadwal')});
 }
 
