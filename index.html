@@ -39,6 +39,17 @@ th{font-size:.72rem;text-transform:uppercase;color:var(--mut)}
 .item{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;font-size:.92rem}
 .empty{border:1px dashed #cfd4dc;border-radius:12px;padding:20px;text-align:center;color:var(--mut)}
 .hero{background:linear-gradient(120deg,#0b1f5c,#1d3a8a);color:#fff;border-radius:14px;padding:20px;margin-bottom:16px}
+.hero{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}.jam{font-size:2.6rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;text-align:right}
+.gr{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,370px),1fr));margin-bottom:16px}.gr .card{margin:0;min-width:0}.gr svg{width:100%;height:auto;display:block;font-size:12px}
+.gr .f{min-width:120px}.sb{max-height:420px;overflow:auto}
+.gr .br{display:grid;grid-template-columns:minmax(80px,34%) 1fr 34px;gap:8px;align-items:center;width:100%;min-height:36px;background:none;color:var(--ink);font-weight:400;font-size:.82rem;text-align:left;padding:0 4px}
+.br>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.br b{text-align:right}.gr .br[aria-pressed=true]{background:#eef2ff;font-weight:700}
+.tr{position:relative;height:14px;background:#eef0f4;border-radius:7px}.tr i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:#1d4ed8;transform-origin:left;animation:gx .7s cubic-bezier(.2,.8,.2,1) both}
+.tr u{position:absolute;top:-3px;bottom:-3px;border-left:2px dashed #b45309}.kr i,rect.kr{background:var(--bad);fill:var(--bad)}
+.gr g[data-k]{cursor:pointer}.gr rect.b{fill:#1d4ed8;transform-box:fill-box;transform-origin:bottom;animation:gy .7s cubic-bezier(.2,.8,.2,1) both}.gr rect.b.kr{fill:var(--bad)}
+.gr .ln{fill:none;stroke:#1d4ed8;stroke-width:3;stroke-linejoin:round;stroke-dasharray:1;animation:dr 1.1s ease-out both}.gr circle.pt{fill:#1d4ed8;stroke:#fff;stroke-width:2;animation:in .4s .8s both}.gr circle.pt.kr{fill:var(--bad)}
+@keyframes gx{from{transform:scaleX(0)}}@keyframes gy{from{transform:scaleY(0)}}@keyframes dr{from{stroke-dashoffset:1}}@keyframes in{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.gr *{animation:none!important}}
 .seg{display:flex;gap:6px}.seg label{position:relative}.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;min-height:0}
 .seg span{display:grid;place-items:center;min-width:44px;padding:0 8px;min-height:44px;border:1px solid #cfd4dc;border-radius:10px;font-weight:700}
 .seg input:focus-visible+span{outline:3px solid #f59e0b;outline-offset:2px}
@@ -140,7 +151,7 @@ const rsel=(lbl='Kelas')=>`<label class="f noprint">${lbl}<select id="rid">${st.
 const needKelas=()=>{if(!st.rid){$('#main').innerHTML='<h1>Belum ada kelas</h1><p>Buat kelas dulu di menu Kelas.</p>';return true}return false};
 
 /* navigasi */
-const NAV=[['dashboard','Dashboard'],['kelas','Kelas'],['siswa','Siswa'],['jadwal','Jadwal Pelajaran'],['kalender','Kalender Pendidikan'],['jenis','Jenis Penilaian'],['adm','Administrasi'],['presensi','Presensi / Absensi'],['nilai','Input Nilai'],['catatan','Catatan Siswa'],['jurnal','Jurnal Harian'],['cetak','Laporan & PDF'],['alat','Alat Kelas'],['sekolah','Pengaturan Sekolah'],['cadangan','Cadangan & Pulihkan'],['profil','Profil Guru'],['keluar','Keluar']];
+const NAV=[['dashboard','Home'],['kelas','Kelas'],['siswa','Siswa'],['jadwal','Jadwal Pelajaran'],['kalender','Kalender Pendidikan'],['jenis','Jenis Penilaian'],['adm','Administrasi'],['presensi','Presensi / Absensi'],['nilai','Input Nilai'],['catatan','Catatan Siswa'],['jurnal','Jurnal Harian'],['cetak','Laporan & PDF'],['alat','Alat Kelas'],['sekolah','Pengaturan Sekolah'],['cadangan','Cadangan & Pulihkan'],['profil','Profil Guru'],['keluar','Keluar']];
 const SUB=[['atp','ATP (Alur Tujuan Pembelajaran)'],['prota','Prota'],['promes','Promes'],['kktp','KKTP'],['rpm','RPM'],['rangkuman','Rangkuman Materi'],['lkpd','LKPD'],['asesmen','Asesmen / Soal'],['remedial','Remedial & Pengayaan']];
 $('#nav').innerHTML=NAV.map(([v,l])=>v!=='adm'?`<button data-v="${v}">${l}</button>`:`<button data-menu aria-expanded="false">${l} ▾</button>`+SUB.map(([k,n])=>`<button class="sub" data-v="${k}" hidden>${n}</button>`).join('')).join('');
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;
@@ -151,20 +162,74 @@ async function go(v){$$('#nav button').forEach(b=>b.setAttribute('aria-current',
  $('#main').innerHTML='<p>Memuat…</p>';try{await V[v]()}catch(e){console.error(e)}
  const r=$('#rid');if(r)r.onchange=()=>{st.rid=r.value;go(v)};window.scrollTo(0,0)}
 
-/* dashboard */
+/* home */
 async function vDash(){
  const hr=new Date().getDay();
- const[,jd,ag]=await Promise.all([loadSiswa(),hr&&st.rombel.length?q(sb.from('jadwal').select('*').eq('hari',hr).in('rombel_id',st.rombel.map(r=>r.id)).order('jam_mulai')):[],q(sb.from('kalender').select('*').eq('tanggal',ymd(new Date())))]);
+ const[,jd,ag,nl]=await Promise.all([loadSiswa(),hr&&st.rombel.length?q(sb.from('jadwal').select('*').eq('hari',hr).in('rombel_id',st.rombel.map(r=>r.id)).order('jam_mulai')):[],q(sb.from('kalender').select('*').eq('tanggal',ymd(new Date()))),all(()=>sb.from('nilai').select('siswa_id,jenis_id,nilai').eq('mapel_id',st.mapel.id).order('id'))]);
  const L=st.siswa.filter(s=>s.jk==='L').length,P=st.siswa.filter(s=>s.jk==='P').length;
- $('#main').innerHTML=`<div class="hero"><span class="badge" style="background:rgba(255,255,255,.18);color:#fff">TA ${TA}</span>
- <h1 style="margin-top:10px;color:#fff">Selamat Datang, ${esc(st.profil.nama||'Guru')}</h1></div>
+ $('#main').innerHTML=`<div class="hero"><div><span class="badge" style="background:rgba(255,255,255,.18);color:#fff">TA ${TA}</span>
+ <h1 style="margin-top:10px;color:#fff">Selamat Datang, ${esc(st.profil.nama||'Guru')}</h1></div><div><div class="jam" id="jam" role="timer" aria-label="Jam sekarang"></div><div id="hari" style="text-align:right;opacity:.85"></div></div></div>
  <div class="grid" style="margin-bottom:16px">
  <div class="card" style="margin:0"><div style="color:var(--mut);font-size:.8rem">TOTAL SISWA</div><div class="big">${st.siswa.length}</div><div style="color:var(--mut);font-size:.82rem">${L} L · ${P} P</div></div>
  <div class="card" style="margin:0"><div style="color:var(--mut);font-size:.8rem">KELAS AKTIF</div><div class="big">${st.rombel.length}</div></div>
  <div class="card" style="margin:0"><div style="color:var(--mut);font-size:.8rem">JENIS PENILAIAN</div><div class="big">${st.jenis.length}</div><div style="color:var(--mut);font-size:.82rem">Total ${st.jenis.reduce((s,j)=>s+j.bobot,0)}%</div></div></div>
+ <div id="grafik"></div>
  <div class="card"><h2>Jadwal mengajar hari ini (${HARI[hr]})</h2>${jd.length?jd.map(x=>`<div class="item"><span>${esc(x.jam_mulai)}${x.jam_selesai?'–'+esc(x.jam_selesai):''}</span><span>${esc(rn(x.rombel_id))}</span></div>`).join(''):'<div class="empty">Tidak ada jadwal hari ini.</div>'}</div>
  <div class="card"><h2>Agenda hari ini</h2>${ag.length?ag.map(x=>`<div class="item"><span>${JK[x.jenis]}</span><span>${esc(x.keterangan||'')}</span></div>`).join(''):'<div class="empty">Tidak ada agenda.</div>'}</div>`;
+ tikJam();grafik(nl);
 }
+function tikJam(){
+ clearInterval(tikJam.t);const tik=()=>{const e=$('#jam');if(!e)return clearInterval(tikJam.t);const d=new Date();
+  e.textContent=d.toLocaleTimeString('en-GB');$('#hari').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
+ tik();tikJam.t=setInterval(tik,1000);
+}
+// satu ulangan = satu jenis penilaian; beberapa judul dalam jenis yang sama dirata-rata (sama seperti leger)
+function rekap(nl){const m={};for(const x of nl)((m[x.siswa_id]??={})[x.jenis_id]??=[]).push(+x.nilai);
+ for(const s in m)for(const j in m[s])m[s][j]=avg(m[s][j]);return m}
+const pendek=n=>n.replace(/ulangan harian/i,'UH');
+function garis(pts,kkm){
+ const X=i=>pts.length>1?30+i*310/(pts.length-1):185,Y=v=>180-v*1.6,c=v=>v<kkm?' kr':'';
+ return `<svg viewBox="0 0 360 212" role="group" aria-label="Grafik garis nilai per ulangan">${[0,25,50,75,100].map(v=>`<line x1="26" x2="352" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e7ec"/><text x="2" y="${Y(v)+3}" fill="#667085">${v}</text>`).join('')}
+ <line x1="26" x2="352" y1="${Y(kkm)}" y2="${Y(kkm)}" stroke="#b45309" stroke-dasharray="5 4"/>
+ <path class="ln" pathLength="1" d="${pts.map((p,i)=>(i?'L':'M')+X(i)+' '+Y(p.v)).join('')}"/>
+ ${pts.map((p,i)=>`<g data-k="jid" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.l)}: ${fmt(p.v)}"><circle cx="${X(i)}" cy="${Y(p.v)}" r="16" fill="transparent"/><circle class="pt${c(p.v)}" cx="${X(i)}" cy="${Y(p.v)}" r="5"/><text x="${X(i)}" y="${Y(p.v)-9}" text-anchor="middle" font-weight="700">${fmt(p.v)}</text><text x="${X(i)}" y="${i%2&&pts.length>6?208:197}" text-anchor="middle" fill="#667085">${esc(pendek(p.l))}</text></g>`).join('')}</svg>`;
+}
+function grafik(nl){
+ const box=$('#grafik'),R=st.rombel,kkm=st.profil.kkm||75,m=rekap(nl);
+ if(!R.length){box.innerHTML='';return}
+ const ujian=j=>/ulangan|harian/i.test(j.nama)?0:1,J=[...st.jenis].sort((a,b)=>ujian(a)-ujian(b)||a.urut-b.urut);
+ const g=st.g??={},kelas=id=>st.siswa.filter(s=>s.rombel_id===id),nilai=(s,j)=>m[s.id]?.[j],rata=(id,j)=>avg(kelas(id).map(s=>nilai(s,j)).filter(v=>v!=null));
+ const ada=new Set(nl.map(x=>x.jenis_id));
+ if(!R.some(r=>r.id===g.rid))g.rid=st.rid;
+ if(!J.some(j=>j.id===g.jid))g.jid=(J.find(j=>ada.has(j.id))||J[0])?.id;
+ const sw=kelas(g.rid);if(!sw.some(s=>s.id===g.sid))g.sid=sw[0]?.id;
+ const jn=J.find(j=>j.id===g.jid)?.nama||'-',siswa=sw.find(s=>s.id===g.sid);
+ const opt=(L,v)=>L.map(x=>`<option value="${x.id}"${x.id===v?' selected':''}>${esc(x.nama)}</option>`).join('');
+ const sel=(k,l,L)=>`<label class="f">${l}<select data-s="${k}">${opt(L,g[k])}</select></label>`;
+ const kosong=t=>`<div class="empty">${t}</div>`;
+ const A=sw.map(s=>nilai(s,g.jid)).filter(v=>v!=null);
+ const B=J.map(j=>({id:j.id,l:j.nama,v:rata(g.rid,j.id)})).filter(p=>p.v!=null);
+ const C=R.map(r=>({id:r.id,l:r.nama,v:rata(r.id,g.jid)}));
+ const D=siswa?J.map(j=>({id:j.id,l:j.nama,v:nilai(siswa,j.id)})).filter(p=>p.v!=null):[];
+ const w=340/R.length;
+ box.innerHTML=`${nl.length?'':'<div class="card">Belum ada nilai tersimpan, grafik masih kosong. <button class="sec" id="isi">Input Nilai</button></div>'}
+ <p style="color:var(--mut);font-size:.85rem;margin:0 0 8px">Mapel: ${MAPEL_PAI} · KKM ${kkm} (garis putus-putus), merah = di bawah KKM. Ketuk grafik untuk melihat rinciannya.</p>
+ <div class="gr">
+ <div class="card"><h2>Nilai satu ulangan per siswa</h2><div class="row">${sel('rid','Kelas',R)}${sel('jid','Ulangan',J)}</div>
+ ${A.length?`<p style="margin:0 0 6px">Rata-rata <b>${fmt(avg(A))}</b> · di bawah KKM <b>${A.filter(v=>v<kkm).length}</b> dari ${A.length} siswa</p><div class="sb">${sw.map(s=>{const v=nilai(s,g.jid);return `<button class="br${v<kkm?' kr':''}" data-k="sid" data-id="${s.id}" aria-pressed="${s.id===g.sid}"><span>${esc(s.nama)}</span><span class="tr">${v==null?'':`<i style="width:${v}%"></i>`}<u style="left:${kkm}%"></u></span><b>${fmt(v)}</b></button>`}).join('')}</div>`:kosong(`Belum ada nilai ${esc(jn)} di kelas ${esc(rn(g.rid))}.`)}</div>
+ <div class="card"><h2>Perbandingan antar kelas: ${esc(jn)}</h2>${C.some(c=>c.v!=null)?`<svg viewBox="0 0 360 212" role="group" aria-label="Rata-rata ${esc(jn)} tiap kelas"><line x1="8" x2="352" y1="180" y2="180" stroke="#cfd4dc"/>
+ ${C.map((c,i)=>{const x=10+i*w,h=(c.v||0)*1.6;return `<g data-k="rid" data-id="${c.id}" tabindex="0" role="button" aria-label="Kelas ${esc(c.l)}: ${fmt(c.v)}"><rect x="${x}" y="0" width="${w}" height="212" fill="${c.id===g.rid?'#eef2ff':'transparent'}"/><rect class="b${c.v<kkm?' kr':''}" x="${x+w*.18}" y="${180-h}" width="${w*.64}" height="${h}" rx="4" style="animation-delay:${i*60}ms"/><text x="${x+w/2}" y="${174-h}" text-anchor="middle" font-weight="700">${fmt(c.v)}</text><text x="${x+w/2}" y="196" text-anchor="middle">${esc(c.l)}</text></g>`}).join('')}
+ <line x1="8" x2="352" y1="${180-kkm*1.6}" y2="${180-kkm*1.6}" stroke="#b45309" stroke-dasharray="5 4" pointer-events="none"/></svg>`:kosong(`Belum ada nilai ${esc(jn)}.`)}</div>
+ <div class="card"><h2>Rata-rata kelas ${esc(rn(g.rid))} per ulangan</h2>${B.length?garis(B,kkm):kosong('Belum ada nilai di kelas ini.')}</div>
+ <div class="card"><h2>Perkembangan satu siswa</h2><div class="row">${sel('sid','Siswa (kelas '+esc(rn(g.rid))+')',sw)}</div>${D.length?garis(D,kkm):kosong(siswa?'Belum ada nilai untuk siswa ini.':'Belum ada siswa di kelas ini.')}</div></div>`;
+ if($('#isi'))$('#isi').onclick=()=>go('nilai');
+ const ubah=(k,v)=>{const y=$('.sb')?.scrollTop||0;g[k]=v;grafik(nl);if($('.sb'))$('.sb').scrollTop=y};
+ box.onchange=e=>{const k=e.target.dataset.s;if(k)ubah(k,e.target.value)};
+ box.onclick=e=>{const t=e.target.closest('[data-k]');if(t)ubah(t.dataset.k,t.dataset.id)};
+ box.onkeydown=e=>{const t=e.target.closest('g[data-k]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();ubah(t.dataset.k,t.dataset.id)}};
+}
+
+
 
 /* kelas */
 async function vKelas(){
