@@ -178,6 +178,8 @@ async function vDash(){
  <div class="card"><h2>Agenda hari ini</h2>${ag.length?ag.map(x=>`<div class="item"><span>${JK[x.jenis]}</span><span>${esc(x.keterangan||'')}</span></div>`).join(''):'<div class="empty">Tidak ada agenda.</div>'}</div>`;
  tikJam();grafik(nl);
 }
+async function simpanKkm(v){v=Math.round(+v);if(!(v>=0&&v<=100))return toast('KKM harus 0–100',1),false;
+ await q(sb.from('profil').update({kkm:v}).eq('user_id',st.uid));st.profil.kkm=v;toast('KKM disimpan: '+v);return true}
 function tikJam(){
  clearInterval(tikJam.t);const tik=()=>{const e=$('#jam');if(!e)return clearInterval(tikJam.t);const d=new Date();
   e.textContent=d.toLocaleTimeString('en-GB');$('#hari').textContent=d.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})};
@@ -213,7 +215,8 @@ function grafik(nl){
  const D=siswa?J.map(j=>({id:j.id,l:j.nama,v:nilai(siswa,j.id)})).filter(p=>p.v!=null):[];
  const w=340/R.length;
  box.innerHTML=`${nl.length?'':'<div class="card">Belum ada nilai tersimpan, grafik masih kosong. <button class="sec" id="isi">Input Nilai</button></div>'}
- <p style="color:var(--mut);font-size:.85rem;margin:0 0 8px">Mapel: ${MAPEL_PAI} · KKM ${kkm} (garis putus-putus), merah = di bawah KKM. Ketuk grafik untuk melihat rinciannya.</p>
+ <div class="row" style="align-items:center;color:var(--mut);font-size:.85rem"><span style="flex:1;min-width:200px">Mapel: ${MAPEL_PAI} · garis putus-putus = KKM, merah = di bawah KKM. Ketuk grafik untuk melihat rinciannya.</span>
+ <label class="f" style="flex:none;min-width:0;flex-direction:row;align-items:center;gap:8px">KKM<input id="kkm" type="number" min="0" max="100" inputmode="numeric" value="${kkm}" style="width:84px" aria-label="Besaran KKM"></label></div>
  <div class="gr">
  <div class="card"><h2>Nilai satu ulangan per siswa</h2><div class="row">${sel('rid','Kelas',R)}${sel('jid','Ulangan',J)}</div>
  ${A.length?`<p style="margin:0 0 6px">Rata-rata <b>${fmt(avg(A))}</b> · di bawah KKM <b>${A.filter(v=>v<kkm).length}</b> dari ${A.length} siswa</p><div class="sb">${sw.map(s=>{const v=nilai(s,g.jid);return `<button class="br${v<kkm?' kr':''}" data-k="sid" data-id="${s.id}" aria-pressed="${s.id===g.sid}"><span>${esc(s.nama)}</span><span class="tr">${v==null?'':`<i style="width:${v}%"></i>`}<u style="left:${kkm}%"></u></span><b>${fmt(v)}</b></button>`}).join('')}</div>`:kosong(`Belum ada nilai ${esc(jn)} di kelas ${esc(rn(g.rid))}.`)}</div>
@@ -223,6 +226,7 @@ function grafik(nl){
  <div class="card"><h2>Rata-rata kelas ${esc(rn(g.rid))} per ulangan</h2>${B.length?garis(B,kkm):kosong('Belum ada nilai di kelas ini.')}</div>
  <div class="card"><h2>Perkembangan satu siswa</h2><div class="row">${sel('sid','Siswa (kelas '+esc(rn(g.rid))+')',sw)}</div>${D.length?garis(D,kkm):kosong(siswa?'Belum ada nilai untuk siswa ini.':'Belum ada siswa di kelas ini.')}</div></div>`;
  if($('#isi'))$('#isi').onclick=()=>go('nilai');
+ $('#kkm').onchange=async e=>{if(await simpanKkm(e.target.value))grafik(nl);else e.target.value=kkm};
  const ubah=(k,v)=>{const y=$('.sb')?.scrollTop||0;g[k]=v;grafik(nl);if($('.sb'))$('.sb').scrollTop=y};
  box.onchange=e=>{const k=e.target.dataset.s;if(k)ubah(k,e.target.value)};
  box.onclick=e=>{const t=e.target.closest('[data-k]');if(t)ubah(t.dataset.k,t.dataset.id)};
@@ -899,11 +903,12 @@ async function vSekolah(){
  <div class="card"><form id="fs" class="row">
  ${[['sekolah','Nama satuan pendidikan'],['npsn','NPSN'],['alamat','Alamat'],['telp_sekolah','No. telp'],['email_sekolah','Email'],['kop1','Baris kop 1 (pemerintah)'],['kop2','Baris kop 2 (dinas)'],['kop3','Baris kop 3 (nama sekolah)'],['kop4','Baris kop 4 (alamat)'],['kepsek','Nama kepala sekolah'],['nip_kepsek','NIP kepala sekolah'],['kota','Kota'],['tgl_ttd','Tanggal tanda tangan (cth: 13 Juli 2026)']]
   .map(([k,l])=>`<label class="f">${l}<input name="${k}" value="${esc(p[k]||'')}"></label>`).join('')}
+ <label class="f">KKM (0–100)<input name="kkm" type="number" min="0" max="100" inputmode="numeric" value="${p.kkm??75}" required></label>
  <label class="f">Semester aktif<select name="semester"><option${p.semester==='Ganjil'?' selected':''}>Ganjil</option><option${p.semester==='Genap'?' selected':''}>Genap</option></select></label>
  <label class="f">Logo sekolah<input type="file" id="lg" accept="image/*"></label>
  <div style="width:100%"><button>Simpan</button></div></form></div>`;
  $('#lg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{st.logoTmp=r.result;toast('Logo siap disimpan')};r.readAsDataURL(f)};
- $('#fs').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));if(st.logoTmp)v.logo=st.logoTmp;
+ $('#fs').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));v.kkm=Math.round(+v.kkm);if(!(v.kkm>=0&&v.kkm<=100))return toast('KKM harus 0–100',1);if(st.logoTmp)v.logo=st.logoTmp;
   await q(sb.from('profil').update(v).eq('user_id',st.uid));st.profil={...st.profil,...v};toast('Pengaturan tersimpan')};
 }
 
