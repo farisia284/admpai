@@ -154,13 +154,15 @@ async function boot(){
 }
 const taBaru=(t,n=1)=>t.split('/').map(y=>+y+n).join('/');
 // jenis penilaian (dan nilainya) milik satu periode; periode baru menyalin susunan periode lain
+const kunci=n=>/\b(asas|asat|pas|pat|sas|sat|uas)\b|akhir (semester|tahun)/i.test(n)?1e6:+(n.match(/\d+/)||[1e5])[0];
+const urutkan=l=>l.sort((a,b)=>kunci(a.nama)-kunci(b.nama)||a.nama.localeCompare(b.nama,'id',{numeric:true}));
 async function loadJenis(){
  const semua=await q(sb.from('jenis_nilai').select('*').order('urut')),sem=st.profil.semester||'Ganjil';
- const ini=()=>x=>x.ta===TA&&x.semester===sem;st.jenis=semua.filter(ini());if(st.jenis.length)return;
+ const ini=()=>x=>x.ta===TA&&x.semester===sem;st.jenis=urutkan(semua.filter(ini()));if(st.jenis.length)return;
  const lain=semua.sort((a,b)=>(a.ta+(a.semester==='Genap')).localeCompare(b.ta+(b.semester==='Genap'))).at(-1);
  const asal=lain?semua.filter(x=>x.ta===lain.ta&&x.semester===lain.semester).sort((a,b)=>a.urut-b.urut):DEF.map(([nama,bobot])=>({nama,bobot}));
  st.jenis=await q(sb.from('jenis_nilai').insert(asal.map(x=>({nama:sem==='Genap'?x.nama.replace(/^ASAS$/,'ASAT'):x.nama.replace(/^ASAT$/,'ASAS'),bobot:x.bobot,kode:x.kode??null,deskripsi:x.deskripsi??null,...(x.urut!=null&&{urut:x.urut}),ta:TA,semester:sem}))).select());
- st.jenis.sort((a,b)=>a.urut-b.urut);
+ urutkan(st.jenis);
 }
 async function gantiPeriode(ta,semester){
  await q(sb.from('profil').update({tahun_ajaran:ta,semester}).eq('user_id',st.uid));
@@ -236,7 +238,7 @@ function garis(pts,kkm){
 function grafik(nl){
  const box=$('#grafik'),R=st.rombel,kkm=st.profil.kkm||75,m=rekap(nl);
  if(!R.length){box.innerHTML='';return}
- const ujian=j=>/ulangan|harian/i.test(j.nama)?0:1,J=[...st.jenis].sort((a,b)=>ujian(a)-ujian(b)||a.urut-b.urut);
+ const J=st.jenis;
  const g=st.g??={},kelas=id=>st.siswa.filter(s=>s.rombel_id===id),nilai=(s,j)=>m[s.id]?.[j],rata=(id,j)=>avg(kelas(id).map(s=>nilai(s,j)).filter(v=>v!=null));
  const ada=new Set(nl.map(x=>x.jenis_id));
  if(!R.some(r=>r.id===g.rid))g.rid=st.rid;
@@ -560,19 +562,60 @@ async function vNilai(){
  const sw=st.siswa.filter(s=>s.rombel_id===st.rid),ids=sw.map(s=>s.id);
  $('#main').innerHTML=`<div class="card"><div class="row">${rsel('Kelas')}<label class="f">Mata pelajaran<select disabled><option>${MAPEL_PAI}</option></select></label>
  <label class="f">Komponen penilaian<select id="jn">${st.jenis.map(j=>`<option value="${j.id}">${esc(j.nama)} (Bobot: ${j.bobot}x)</option>`).join('')}</select></label>
- <button id="tf">Tampilkan Form Nilai</button></div></div><div class="card" id="form" hidden></div><div class="card"><h2>Leger</h2><div id="lg"></div></div>`;
+ <button id="tf">Tampilkan Form Nilai</button></div>
+ <div class="acts"><button class="sec" id="tn">1. Unduh Template Nilai</button><button class="sec" id="in">2. Import Nilai (Excel)</button></div>
+ <p style="color:var(--mut);margin:8px 0 0;font-size:.85rem">Masuk ke <b>semester ${st.profil.semester||'Ganjil'} ${TA}</b>, kelas ${esc(rn(st.rid))}. Ganti periode di Home.</p></div><div class="card" id="form" hidden></div><div class="card"><h2>Leger</h2><div id="lg"></div></div>`;
  $('#tf').onclick=()=>{const j=st.jenis.find(x=>x.id===$('#jn').value);$('#form').hidden=false;
   $('#form').innerHTML=`<div class="head"><div><b>${MAPEL_PAI} · ${esc(j.nama)}</b><div style="color:var(--mut);font-size:.85rem">Kelas: ${esc(rn(st.rid))}</div></div><div class="acts"><button id="sn">Simpan Nilai</button></div></div>
  <div class="row"><label class="f">Judul penilaian<input id="jd" placeholder="Mis. TP 1 Wudhu"></label></div>
  <div class="tw"><table><thead><tr><th class="n">No</th><th>Nama siswa</th><th>Nilai (0–100)</th></tr></thead><tbody>${sw.map((s,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(s.nama)}</b></td><td><input type="number" min="0" max="100" step="any" inputmode="decimal" data-id="${s.id}" style="max-width:120px"></td></tr>`).join('')}</tbody></table></div>`;
+  $('#jd').value=j.nama;
   $('#jd').onchange=async()=>{const jd=$('#jd').value.trim();if(!jd||!ids.length)return;
    const r=await q(sb.from('nilai').select('siswa_id,nilai').in('siswa_id',ids).eq('mapel_id',st.mapel.id).eq('jenis_id',j.id).eq('judul',jd));
    const m=Object.fromEntries(r.map(x=>[x.siswa_id,x.nilai]));$$('#form input[data-id]').forEach(i=>i.value=m[i.dataset.id]??'')};
+  $('#jd').onchange();
   $('#sn').onclick=async()=>{const judul=$('#jd').value.trim();if(!judul)return toast('Isi judul penilaian',1);
    const r=$$('#form input[data-id]').filter(i=>i.value!=='').map(i=>({siswa_id:i.dataset.id,mapel_id:st.mapel.id,jenis_id:j.id,judul,nilai:+i.value}));
    if(!r.length)return toast('Belum ada nilai diisi',1);if(r.some(x=>!(x.nilai>=0&&x.nilai<=100)))return toast('Nilai harus 0–100',1);
    await q(sb.from('nilai').upsert(r,{onConflict:'siswa_id,mapel_id,jenis_id,judul'}));toast('Nilai tersimpan');lg()}};
  const lg=async()=>{$('#lg').innerHTML=legerHTML(await legerData())};await lg();
+ $('#tn').onclick=templateNilai;$('#in').onclick=()=>pilihFile('.xlsx,.xls,.csv',false,([f])=>imporNilai(f,lg));
+}
+
+/* impor nilai dari Excel: satu kolom per jenis penilaian */
+const rapat=t=>String(t).toLowerCase().replace(/ulangan harian/g,'uh').replace(/\(.*?\)|[^a-z0-9]/g,'');
+async function templateNilai(){
+ const sw=st.siswa.filter(s=>s.rombel_id===st.rid);if(!sw.length)return toast('Belum ada siswa di kelas ini',1);
+ const m=rekap(await legerData()),wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Nama','NISN',...st.jenis.map(j=>j.nama)],...sw.map(s=>[s.nama,s.nisn||'',...st.jenis.map(j=>m[s.id]?.[j.id]??'')])]),'Nilai');
+ XLSX.writeFile(wb,`nilai-${rn(st.rid)}-${st.profil.semester||'Ganjil'}-${TA.replace('/','-')}.xlsx`);
+}
+async function imporNilai(f,selesai){
+ const wb=XLSX.read(await f.arrayBuffer(),{raw:/\.csv$/i.test(f.name)}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+ const h=rows.findIndex(r=>r.some(c=>/^nama/i.test(String(c).trim())));if(h<0)return toast('Kolom "Nama" tidak ditemukan',1);
+ const kol=rows[h].map(rapat),iNama=rows[h].findIndex(c=>/^nama/i.test(String(c).trim())),iNisn=kol.indexOf('nisn');
+ const cocok=st.jenis.map(j=>({j,i:kol.indexOf(rapat(j.nama))})).filter(x=>x.i>=0);
+ if(!cocok.length)return toast('Judul kolom tidak sama dengan nama jenis penilaian. Pakai template.',1);
+ const lewat=rows[h].filter((c,i)=>String(c).trim()&&i!==iNama&&i!==iNisn&&!/^no\.?$/i.test(String(c).trim())&&!cocok.some(x=>x.i===i));
+ const sw=st.siswa.filter(s=>s.rombel_id===st.rid),lama=await legerData(),baru=[],asing=[],salah=[],ganda=new Set();
+ for(const r of rows.slice(h+1)){
+  const nama=String(r[iNama]).trim(),nisn=iNisn<0?'':String(r[iNisn]).trim();if(!nama)continue;
+  let c=nisn?sw.filter(s=>s.nisn===nisn):[];if(c.length!==1)c=sw.filter(s=>s.nama.trim().toLowerCase()===nama.toLowerCase());
+  if(c.length!==1){asing.push(nama);continue}
+  for(const{j,i}of cocok){
+   const t=String(r[i]).trim().replace(',','.');if(t==='')continue;const v=+t;
+   if(!(v>=0&&v<=100)){salah.push(`${nama} (${j.nama}: ${r[i]})`);continue}
+   const ada=lama.filter(x=>x.siswa_id===c[0].id&&x.jenis_id===j.id);
+   if(ada.length&&avg(ada.map(x=>+x.nilai))===v)continue;
+   // beberapa judul dalam satu jenis tidak ditimpa: rinciannya akan hilang arti
+   if(ada.length>1){ganda.add(nama);continue}
+   baru.push({siswa_id:c[0].id,mapel_id:st.mapel.id,jenis_id:j.id,judul:ada[0]?.judul||j.nama,nilai:v})}
+ }
+ if(salah.length)return alert('Tidak ada yang disimpan. Nilai harus angka 0–100:\n'+salah.slice(0,10).join('\n'));
+ const catat=[asing.length&&'Siswa tidak ditemukan di kelas ini: '+asing.slice(0,8).join(', '),lewat.length&&'Kolom dilewati: '+lewat.join(', '),ganda.size&&'Punya beberapa judul, ubah lewat form: '+[...ganda].join(', ')].filter(Boolean).join('\n');
+ if(!baru.length)return alert('Tidak ada nilai baru.\n'+catat);
+ if(!confirm(`Simpan ${baru.length} nilai ke kelas ${rn(st.rid)}, semester ${st.profil.semester||'Ganjil'} ${TA}?\n${catat}`))return;
+ await q(sb.from('nilai').upsert(baru,{onConflict:'siswa_id,mapel_id,jenis_id,judul'}));toast(`${baru.length} nilai diimpor`);selesai();
 }
 
 /* jenis penilaian */
