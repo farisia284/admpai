@@ -117,7 +117,7 @@ dialog::backdrop{background:rgba(20,33,61,.55);backdrop-filter:blur(3px)}
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const CFG={url:'https://uksmsaepdfvqsswhmpcs.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVrc21zYWVwZGZ2cXNzd2htcGNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODczNTIsImV4cCI6MjExMjk2MzM1Mn0.5P64cKxwgKxO9AR68HMDE1o98tX8ejFzeN3qGaba60A'};
-const TA='2026/2027',MAPEL_PAI='Pendidikan Agama Islam';
+let TA='2026/2027';const MAPEL_PAI='Pendidikan Agama Islam';
 const DEF=[['ASAS',40],...[1,2,3,4,5].flatMap(i=>[[`Ulangan Harian ${i} Lisan`,6],[`Ulangan Harian ${i} Tulis`,6]])];
 const HARI=['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const JK={libur_nasional:'Libur nasional',libur_sekolah:'Libur sekolah',asesmen:'Asesmen',kegiatan:'Kegiatan'};
@@ -135,6 +135,8 @@ const sb=supabase.createClient(CFG.url,CFG.key);
 const q=async p=>{const r=await p;if(r.error){toast(r.error.message,1);throw r.error}return r.data};
 const all=async mk=>{let o=[],i=0;for(;;){const d=await q(mk().range(i,i+999));o=o.concat(d);if(d.length<1000)return o;i+=1000}};
 
+document.addEventListener('click',e=>{const i=e.target.closest('input[type=date],input[type=month]');if(i&&i.showPicker)try{i.showPicker()}catch{}});
+
 /* auth */
 sb.auth.onAuthStateChange((_e,s)=>{if(!s){st.uid=null;$('#app').hidden=true;$('#auth').hidden=false;return}
  if(s.user.id!==st.uid){st.uid=s.user.id;setTimeout(boot)}});
@@ -147,9 +149,23 @@ async function boot(){
  $('#auth').hidden=true;$('#app').hidden=false;
  let p=await q(sb.from('profil').select('*').maybeSingle());if(!p)p=await q(sb.from('profil').insert({user_id:st.uid}).select().single());st.profil=p;
  let m=await q(sb.from('mapel').select('*').eq('nama',MAPEL_PAI).maybeSingle());if(!m)m=await q(sb.from('mapel').insert({nama:MAPEL_PAI}).select().single());st.mapel=m;
- st.jenis=await q(sb.from('jenis_nilai').select('*').order('urut'));
- if(!st.jenis.length){await q(sb.from('jenis_nilai').insert(DEF.map(([nama,bobot])=>({nama,bobot}))));st.jenis=await q(sb.from('jenis_nilai').select('*').order('urut'))}
+ TA=p.tahun_ajaran||TA;await loadJenis();
  await loadKelas();go('dashboard');syncLibur(true).catch(()=>{});
+}
+const taBaru=(t,n=1)=>t.split('/').map(y=>+y+n).join('/');
+// jenis penilaian (dan nilainya) milik satu periode; periode baru menyalin susunan periode lain
+async function loadJenis(){
+ const semua=await q(sb.from('jenis_nilai').select('*').order('urut')),sem=st.profil.semester||'Ganjil';
+ const ini=()=>x=>x.ta===TA&&x.semester===sem;st.jenis=semua.filter(ini());if(st.jenis.length)return;
+ const lain=semua.sort((a,b)=>(a.ta+(a.semester==='Genap')).localeCompare(b.ta+(b.semester==='Genap'))).at(-1);
+ const asal=lain?semua.filter(x=>x.ta===lain.ta&&x.semester===lain.semester).sort((a,b)=>a.urut-b.urut):DEF.map(([nama,bobot])=>({nama,bobot}));
+ st.jenis=await q(sb.from('jenis_nilai').insert(asal.map(x=>({nama:sem==='Genap'?x.nama.replace(/^ASAS$/,'ASAT'):x.nama.replace(/^ASAT$/,'ASAS'),bobot:x.bobot,kode:x.kode??null,deskripsi:x.deskripsi??null,...(x.urut!=null&&{urut:x.urut}),ta:TA,semester:sem}))).select());
+ st.jenis.sort((a,b)=>a.urut-b.urut);
+}
+async function gantiPeriode(ta,semester){
+ await q(sb.from('profil').update({tahun_ajaran:ta,semester}).eq('user_id',st.uid));
+ Object.assign(st.profil,{tahun_ajaran:ta,semester});TA=ta;st.sem=st.g=st.dokId=null;st.filterKelas=st.filterJadwal='';
+ await loadJenis();await loadKelas();toast(`Periode aktif: ${ta} ${semester}`);
 }
 async function loadKelas(){st.rombel=await q(sb.from('rombel').select('*').eq('tahun_ajaran',TA).order('nama'));
  if(!st.rombel.some(r=>r.id===st.rid))st.rid=st.rombel[0]?.id||''}
@@ -180,11 +196,13 @@ async function go(v){$$('#nav button').forEach(b=>b.setAttribute('aria-current',
 /* home */
 async function vDash(){
  const hr=new Date().getDay();
- const[,jd,ag,nl]=await Promise.all([loadSiswa(),hr&&st.rombel.length?q(sb.from('jadwal').select('*').eq('hari',hr).in('rombel_id',st.rombel.map(r=>r.id)).order('jam_mulai')):[],q(sb.from('kalender').select('*').eq('tanggal',ymd(new Date()))),all(()=>sb.from('nilai').select('siswa_id,jenis_id,nilai').eq('mapel_id',st.mapel.id).order('id'))]);
+ const[,jd,ag,semuaNilai]=await Promise.all([loadSiswa(),hr&&st.rombel.length?q(sb.from('jadwal').select('*').eq('hari',hr).in('rombel_id',st.rombel.map(r=>r.id)).order('jam_mulai')):[],q(sb.from('kalender').select('*').eq('tanggal',ymd(new Date()))),all(()=>sb.from('nilai').select('siswa_id,jenis_id,nilai').eq('mapel_id',st.mapel.id).order('id'))]);
  const L=st.siswa.filter(s=>s.jk==='L').length,P=st.siswa.filter(s=>s.jk==='P').length;
+ const periode=new Set(st.jenis.map(j=>j.id));const nl=semuaNilai.filter(x=>periode.has(x.jenis_id));
  const bernilai=new Set(nl.map(x=>x.siswa_id)),kosong=st.siswa.filter(s=>!bernilai.has(s.id)).length;
  const kini=new Date().toTimeString().slice(0,5),sekarang=x=>x.jam_selesai&&x.jam_mulai.slice(0,5)<=kini&&kini<x.jam_selesai.slice(0,5);
- $('#main').innerHTML=`<div class="card sapa"><div><h1>Assalamu’alaikum, ${esc(st.profil.nama||'Guru')}</h1><small>Tahun ajaran ${TA}</small></div><div><div class="jam" id="jam" role="timer" aria-label="Jam sekarang"></div><small id="hari" style="text-align:right"></small></div></div>
+ $('#main').innerHTML=`<div class="card sapa"><div><h1>Assalamu’alaikum, ${esc(st.profil.nama||'Guru')}</h1><div class="acts" style="margin-top:8px"><label class="f">Tahun pelajaran<select id="pta">${[...new Set([taBaru(TA,-1),TA,taBaru(TA)])].map(t=>`<option${t===TA?' selected':''}>${t}</option>`).join('')}</select></label>
+ <label class="f">Semester<select id="psm">${SEM.map(x=>`<option${x===(st.profil.semester||'Ganjil')?' selected':''}>${x}</option>`).join('')}</select></label></div></div><div><div class="jam" id="jam" role="timer" aria-label="Jam sekarang"></div><small id="hari" style="text-align:right"></small></div></div>
  <div class="stat">
  <div class="card"><small>Sesi hari ini</small><div class="big">${jd.length}</div><small>${st.rombel.length} kelas aktif</small></div>
  <div class="card"><small>Jumlah siswa</small><div class="big">${st.siswa.length}</div><small>${L} L · ${P} P</small></div>
@@ -194,6 +212,7 @@ async function vDash(){
  <div class="card"><h2>Agenda hari ini</h2>${ag.length?ag.map(x=>`<div class="item"><span>${JK[x.jenis]}</span><span>${esc(x.keterangan||'')}</span></div>`).join(''):'<div class="empty">Tidak ada agenda.</div>'}</div></div>
  <div id="grafik"></div>`;
  $$('[data-ke]').forEach(b=>b.onclick=()=>go(b.dataset.ke));
+ $('#pta').onchange=$('#psm').onchange=async()=>{await gantiPeriode($('#pta').value,$('#psm').value);go('dashboard')};
  tikJam();grafik(nl);
 }
 async function simpanKkm(v){v=Math.round(+v);if(!(v>=0&&v<=100))return toast('KKM harus 0–100',1),false;
@@ -309,12 +328,13 @@ function formSiswa(s){
   if(s)await q(sb.from('siswa').update(row).eq('id',s.id));else await q(sb.from('siswa').insert(row));
   d.remove();toast('Data siswa tersimpan');go('siswa')};
 }
-function formNaik(r){
+async function formNaik(r){
+ const lain=(await q(sb.from('rombel').select('*').order('nama'))).filter(x=>x.tahun_ajaran>r.tahun_ajaran);
  const sw=st.siswa.filter(s=>s.rombel_id===r.id);
  const d=document.createElement('div');
  d.innerHTML=`<div class="card" style="position:fixed;left:12px;right:12px;bottom:12px;max-width:520px;margin:auto;z-index:8;box-shadow:0 10px 30px rgba(0,0,0,.2);max-height:85vh;overflow:auto"><h2>Naik Kelas: ${esc(r.nama)}</h2>
- <form id="fnk"><div class="row"><label class="f">Tujuan<select name="tuj"><option value="__baru__">+ Buat kelas baru</option>${st.rombel.filter(x=>x.id!==r.id).map(x=>`<option value="${x.id}">${esc(x.nama)} (${esc(x.tahun_ajaran)})</option>`).join('')}</select></label></div>
- <div class="row" id="nb"><label class="f">Nama kelas baru<input name="nama" placeholder="Contoh: 6A"></label><label class="f">Tahun ajaran baru<input name="ta" value="2027/2028"></label></div>
+ <form id="fnk"><div class="row"><label class="f">Tujuan<select name="tuj"><option value="__baru__">+ Buat kelas baru</option>${lain.map(x=>`<option value="${x.id}">${esc(x.nama)} (${esc(x.tahun_ajaran)})</option>`).join('')}</select></label></div>
+ <div class="row" id="nb"><label class="f">Nama kelas baru<input name="nama" placeholder="Contoh: 6A"></label><label class="f">Tahun ajaran baru<input name="ta" value="${taBaru(r.tahun_ajaran)}" pattern="\\d{4}/\\d{4}" required></label></div>
  <h2 style="font-size:1rem">Pilih siswa yang naik</h2>
  ${sw.map(s=>`<label style="display:flex;gap:8px;padding:6px 0"><input type="checkbox" name="sid" value="${s.id}" checked>${esc(s.nama)}</label>`).join('')||'<div class="empty">Tidak ada siswa</div>'}
  <div class="row"><button>Proses Naik Kelas</button><button type="button" class="sec" id="bt">Batal</button></div></form></div>`;
@@ -323,10 +343,14 @@ function formNaik(r){
  $('#fnk',d).onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);
   const ids=f.getAll('sid');if(!ids.length)return toast('Pilih minimal satu siswa',1);
   let tuj=f.get('tuj');
-  if(tuj==='__baru__'){const n=(f.get('nama')||'').trim();if(!n)return toast('Isi nama kelas baru',1);
-   tuj=(await q(sb.from('rombel').insert({nama:n,tahun_ajaran:(f.get('ta')||'').trim()}).select().single())).id}
-  await q(sb.from('siswa').update({rombel_id:tuj}).in('id',ids));
-  d.remove();toast('Siswa berhasil naik kelas');go('kelas')};
+  if(tuj==='__baru__'){const n=(f.get('nama')||'').trim(),ta=(f.get('ta')||'').trim();if(!n)return toast('Isi nama kelas baru',1);
+   if(!(ta>r.tahun_ajaran))return toast('Tahun pelajaran baru harus setelah '+r.tahun_ajaran,1);
+   const ada=await q(sb.from('rombel').select('id').eq('nama',n).eq('tahun_ajaran',ta).limit(1));
+   tuj=ada[0]?.id||(await q(sb.from('rombel').insert({nama:n,tahun_ajaran:ta}).select().single())).id}
+  const sudah=new Set((await q(sb.from('siswa').select('nama,nisn').eq('rombel_id',tuj))).map(x=>x.nama+'|'+(x.nisn||'')));
+  const salin=sw.filter(x=>ids.includes(x.id)&&!sudah.has(x.nama+'|'+(x.nisn||''))).map(({nama,nisn,jk,kontak})=>({nama,nisn,jk,kontak,rombel_id:tuj}));
+  if(salin.length)await q(sb.from('siswa').insert(salin));
+  d.remove();toast(`${salin.length} siswa disalin ke kelas baru`);go('kelas')};
 }
 function importSiswa(){
  if(!st.rombel.length)return toast('Tambah kelas dulu',1);
@@ -505,20 +529,20 @@ async function vPres(){
  const nm=(st.rombel.find(r=>r.id===st.rid)||{}).nama||'';
  $('#main').innerHTML=`<div class="card"><div class="row" style="margin:0;justify-content:space-between">${rsel('Kelas')}
  <label class="f">Tanggal<input type="date" id="tgl" value="${st.tgl}"></label>
- <div class="acts" style="align-items:flex-end"><button class="sec" id="semua">Hadir (H) semua</button></div></div></div>
+ </div></div>
  <div class="card"><div class="head"><div><b>Presensi: ${esc(nm)}</b><div style="color:var(--mut);font-size:.85rem">Tanggal: ${new Date(st.tgl+'T00:00').toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</div></div><button id="simpan">Simpan Presensi</button></div>
  <div class="tw" id="daftar"></div></div>
  <div class="card"><h2>Rekap bulanan</h2><label class="f" style="max-width:220px">Bulan<input type="month" id="bln" value="${st.bln}"></label><div id="rekap" style="margin-top:12px"></div></div>`;
  const daftar=async()=>{const r=ids.length?await q(sb.from('presensi').select('siswa_id,status').in('siswa_id',ids).eq('tanggal',st.tgl)):[];
   const m=Object.fromEntries(r.map(x=>[x.siswa_id,x.status]));
-  $('#daftar').innerHTML=sw.length?`<table><thead><tr><th class="n">No</th><th>Nama siswa</th><th>Status kehadiran</th></tr></thead><tbody>${sw.map((s,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(s.nama)}</b></td><td>
-  <div class="seg" role="radiogroup" aria-label="Presensi ${esc(s.nama)}">${[['H','Hadir'],['I','Izin'],['S','Sakit'],['A','Alpa']].map(([k,l])=>`<label><input type="radio" name="s${s.id}" value="${k}"${m[s.id]===k?' checked':''}><span title="${l}">${k}</span></label>`).join('')}</div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada siswa.</div>'};
+  const belum=sw.filter(s=>!m[s.id]).length;
+  $('#daftar').innerHTML=sw.length?`${belum?`<p role="status" style="color:var(--bad);margin:0 0 8px"><b>Belum disimpan (${belum} siswa).</b> Semua otomatis Hadir. Ubah yang I, S, atau A, lalu ketuk Simpan Presensi.</p>`:''}<table><thead><tr><th class="n">No</th><th>Nama siswa</th><th>Status kehadiran</th></tr></thead><tbody>${sw.map((s,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(s.nama)}</b></td><td>
+  <div class="seg" role="radiogroup" aria-label="Presensi ${esc(s.nama)}">${[['H','Hadir'],['I','Izin'],['S','Sakit'],['A','Alpa']].map(([k,l])=>`<label><input type="radio" name="s${s.id}" value="${k}"${(m[s.id]||'H')===k?' checked':''}><span title="${l}">${k}</span></label>`).join('')}</div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada siswa.</div>'};
  const rekap=async()=>{$('#rekap').innerHTML=await rekapHTML()};
  $('#tgl').onchange=e=>{st.tgl=e.target.value||st.tgl;go('presensi')};
  $('#bln').onchange=e=>{st.bln=e.target.value||st.bln;rekap()};
- $('#semua').onclick=()=>$$('#daftar input[value=H]').forEach(i=>i.checked=true);
  $('#simpan').onclick=async()=>{const r=$$('#daftar input:checked').map(i=>({siswa_id:i.name.slice(1),tanggal:st.tgl,status:i.value}));
-  if(!r.length)return toast('Belum ada status dipilih',1);await q(sb.from('presensi').upsert(r,{onConflict:'siswa_id,tanggal'}));toast('Presensi tersimpan');rekap()};
+  if(!r.length)return toast('Belum ada status dipilih',1);await q(sb.from('presensi').upsert(r,{onConflict:'siswa_id,tanggal'}));toast('Presensi tersimpan');daftar();rekap()};
  await Promise.all([daftar(),rekap()]);
 }
 
@@ -553,8 +577,8 @@ async function vNilai(){
 
 /* jenis penilaian */
 async function vJenis(){
- st.jenis=await q(sb.from('jenis_nilai').select('*').order('urut'));const total=st.jenis.reduce((s,j)=>s+j.bobot,0);
- $('#main').innerHTML=`<div class="head"><div><h1>Komponen & Bobot Penilaian</h1><p style="color:var(--mut);margin:0">Kelola komponen penilaian dengan bobot persentase (%)</p></div>
+ await loadJenis();const total=st.jenis.reduce((s,j)=>s+j.bobot,0);
+ $('#main').innerHTML=`<div class="head"><div><h1>Komponen & Bobot Penilaian</h1><p style="color:var(--mut);margin:0">${TA} semester ${st.profil.semester||'Ganjil'} · bobot dalam persen</p></div>
  <div class="acts"><span class="badge ${total===100?'ok':''}" style="padding:8px 12px">Total bobot: ${total}%${total===100?' (Ideal)':''}</span><button id="tj">+ Tambah Penilaian</button></div></div>
  <div class="grid">${st.jenis.map(j=>`<div class="card" style="margin:0"><div class="head" style="margin-bottom:8px"><b>${esc(j.nama)}</b><span class="badge">Bobot: ${j.bobot}%</span></div>
  <p style="color:var(--mut);margin:0 0 10px;font-size:.85rem">${j.kode?esc(j.kode)+' · ':''}${esc(j.deskripsi||'Komponen penilaian')}</p>
@@ -589,7 +613,7 @@ function formJenis(j){
   baris(area('Deskripsi','deskripsi',j?.deskripsi,'placeholder="Keterangan komponen penilaian"')),
   'Simpan Penilaian',async v=>{const row={nama:v.nama.trim(),kode:v.kode.trim()||null,bobot:+v.bobot,deskripsi:v.deskripsi.trim()||null};
    if(!row.nama){toast('Isi nama penilaian',1);throw 0}
-   await q(j?sb.from('jenis_nilai').update(row).eq('id',j.id):sb.from('jenis_nilai').insert(row));toast('Penilaian tersimpan');go('jenis')});
+   await q(j?sb.from('jenis_nilai').update(row).eq('id',j.id):sb.from('jenis_nilai').insert({...row,ta:TA,semester:st.profil.semester||'Ganjil'}));toast('Penilaian tersimpan');go('jenis')});
 }
 const KLS=[1,2,3,4,5,6],SEM=['Ganjil','Genap'],ELEMEN=['Al-Qur’an dan Hadits','Aqidah','Akhlaq','Fiqih','SPI'];
 const ROM=['','I','II','III','IV','V','VI'],fase=k=>'ABC'[(k-1)>>1];
@@ -903,7 +927,7 @@ async function vCetak(){
  const draw=async()=>{st.bln=$('#bn').value||st.bln;await loadSiswa();const p=st.profil,k=st.rombel.find(r=>r.id===st.rid)||{},d=$('#dk').value;
   let isi,judul;
   if(d==='rekap'){judul='Rekap Presensi — '+bulan(st.bln);isi=await rekapHTML()}
-  else if(d==='leger'){judul='Leger Nilai — '+MAPEL_PAI;isi=legerHTML(await legerData())}
+  else if(d==='leger'){judul=`Leger Nilai — ${MAPEL_PAI} — Semester ${st.profil.semester||'Ganjil'} ${TA}`;isi=legerHTML(await legerData())}
   else{judul='Jurnal Harian — '+bulan(st.bln);const[a,z]=range(st.bln);const r=await q(sb.from('jurnal').select('*').eq('rombel_id',st.rid).gte('tanggal',a).lt('tanggal',z).order('tanggal'));
    isi=`<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Materi</th><th>TP</th><th>Kendala</th><th>Refleksi</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.tanggal)}</td><td>${esc(x.jam)}</td><td>${esc(x.materi)}</td><td>${esc(x.tp)}</td><td>${esc(x.kendala)}</td><td>${esc(x.refleksi)}</td></tr>`).join('')}</tbody></table>`}
   $('#kertas').innerHTML=kertas(judul,`Kelas: ${esc(k.nama||'-')} ${esc(k.tahun_ajaran||'')}`,isi,d==='rekap')};
@@ -936,7 +960,7 @@ async function vSekolah(){
  <div style="width:100%"><button>Simpan</button></div></form></div>`;
  $('#lg').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{st.logoTmp=r.result;toast('Logo siap disimpan')};r.readAsDataURL(f)};
  $('#fs').onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));v.kkm=Math.round(+v.kkm);if(!(v.kkm>=0&&v.kkm<=100))return toast('KKM harus 0–100',1);if(st.logoTmp)v.logo=st.logoTmp;
-  await q(sb.from('profil').update(v).eq('user_id',st.uid));st.profil={...st.profil,...v};toast('Pengaturan tersimpan')};
+  await q(sb.from('profil').update(v).eq('user_id',st.uid));st.profil={...st.profil,...v};st.sem=st.g=null;await loadJenis();toast('Pengaturan tersimpan')};
 }
 
 /* cadangan & pulihkan */
@@ -950,7 +974,7 @@ async function vCadangan(){
  $('#rs').onchange=async e=>{const f=e.target.files[0];if(!f)return;let b;try{b=JSON.parse(await f.text());if(b.versi!==1)throw 0}catch{return toast('File tidak valid',1)}
   if(!confirm('Pulihkan data dari file ini?'))return;
   for(const t of TBL){const rows=(b.data[t]||[]).map(({user_id,...x})=>x.mapel_id?{...x,mapel_id:st.mapel.id}:x);for(let i=0;i<rows.length;i+=500)await q(sb.from(t).upsert(rows.slice(i,i+500)))}
-  st.jenis=await q(sb.from('jenis_nilai').select('*').order('urut'));await loadKelas();toast('Data dipulihkan');go('dashboard')};
+  await loadJenis();await loadKelas();toast('Data dipulihkan');go('dashboard')};
 }
 
 /* profil guru */
