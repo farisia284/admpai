@@ -743,11 +743,13 @@ const lembar=(judul,isi,sub='',kertas='b5')=>`<div class="paper dok ${kertas}">$
 const judul=(a,b)=>`<h1>${a}</h1><div class="gold">${b}</div>`;
 
 async function vAtp(){
- const r=await atpData(),k=st.kls||1,p=st.profil,jml=s=>r.filter(x=>x.semester===s).reduce((a,x)=>a+x.jp,0);
- const tabel=(s,i)=>{const l=r.filter(x=>x.semester===s);if(!l.length)return '';return `<div class="${i?'pisah':''}"><h2>ALUR TUJUAN PEMBELAJARAN KELAS ${k} — SEMESTER ${i+1}</h2><div class="tw"><table><thead><tr>${['Kelas','Elemen','Capaian Pembelajaran','Lingkup Materi','Kode TP','Tujuan Pembelajaran','Alokasi Waktu','Waktu Pelaksanaan','Keterangan'].map(h=>`<th>${h}</th>`).join('')}<th class="noprint">Aksi</th></tr></thead><tbody>${l.map(x=>`<tr><td class="n"><b>${ROM[k]}</b></td><td><b>${esc(x.elemen)}</b></td><td>${esc(x.cp)}</td><td>${esc(x.bab)}</td><td class="n"><b>${esc(x.kode)}</b></td><td>${esc(x.tp)}</td><td class="n"><b>${x.jp} JP</b></td><td class="n">${esc(x.waktu||'-')}</td><td><i>${esc(x.ket)}</i></td><td class="noprint"><button class="sec ico" data-ubah="${x.id}" aria-label="Ubah">${ik('pena')}</button> <button class="dng ico" data-hapus="${x.id}" aria-label="Hapus">${ik('hapus')}</button></td></tr>`).join('')}
+ const k=st.kls||1,jpm=st.jpm||3,[r,D]=await Promise.all([atpData(),dataKaldik(k)]),p=st.profil,jml=s=>r.filter(x=>x.semester===s).reduce((a,x)=>a+x.jp,0),waktu={};
+ for(const s of SEM){const l=r.filter(x=>x.semester===s),h=bagiJP(l,s,D.libur,jpm,D.hari);
+  l.forEach((x,i)=>{const a=h.alokasi[i],muat=Object.values(a).reduce((t,n)=>t+n,0);waktu[x.id]=(tulisTanggal(Object.keys(a).flatMap(w=>h.minggu[w].tgl))||'-')+(muat<x.jp?` (${x.jp-muat} JP belum muat)`:'')})}
+ const tabel=(s,i)=>{const l=r.filter(x=>x.semester===s);if(!l.length)return '';return `<div class="${i?'pisah':''}"><h2>ALUR TUJUAN PEMBELAJARAN KELAS ${k} — SEMESTER ${i+1}</h2><div class="tw"><table><thead><tr>${['Kelas','Elemen','Capaian Pembelajaran','Lingkup Materi','Kode TP','Tujuan Pembelajaran','Alokasi Waktu','Waktu Pelaksanaan','Keterangan'].map(h=>`<th>${h}</th>`).join('')}<th class="noprint">Aksi</th></tr></thead><tbody>${l.map(x=>`<tr><td class="n"><b>${ROM[k]}</b></td><td><b>${esc(x.elemen)}</b></td><td>${esc(x.cp)}</td><td>${esc(x.bab)}</td><td class="n"><b>${esc(x.kode)}</b></td><td>${esc(x.tp)}</td><td class="n"><b>${x.jp} JP</b></td><td class="n">${esc(waktu[x.id])}</td><td><i>${esc(x.ket)}</i></td><td class="noprint"><button class="sec ico" data-ubah="${x.id}" aria-label="Ubah">${ik('pena')}</button> <button class="dng ico" data-hapus="${x.id}" aria-label="Hapus">${ik('hapus')}</button></td></tr>`).join('')}
  <tr><td colspan="6" style="text-align:right"><b>JUMLAH ALOKASI WAKTU SEMESTER ${i+1}</b></td><td class="n"><b>${jml(s)} JP</b></td><td></td><td></td><td class="noprint"></td></tr></tbody></table></div>${ttd()}</div>`};
- $('#main').innerHTML=kepala('Alur Tujuan Pembelajaran (ATP)','<button id="imp">Impor ATP</button><button class="sec" id="ta">+ Tambah TP</button><button class="sec" id="cetak">Cetak</button>')+
- lembar('ATP',r.length?SEM.map(tabel).join(''):kosong,judul('ALUR TUJUAN PEMBELAJARAN','( A T P )')+
+ $('#main').innerHTML=kepala('Alur Tujuan Pembelajaran (ATP)','<button id="imp">Impor ATP</button><button class="sec" id="ta">+ Tambah TP</button><button class="sec" id="cetak">Cetak</button>',false,pilih('JP per minggu','jpm',[2,3,4],jpm))+
+ (r.length?catatanKaldik(D,k):'')+lembar('ATP',r.length?SEM.map(tabel).join(''):kosong,judul('ALUR TUJUAN PEMBELAJARAN','( A T P )')+
   info([['Penulis',p.nama||''],['Asal Sekolah',p.sekolah||''],['Mata Pelajaran','PAIBP'],['Fase / Kelas',`${fase(k)} / ${k}`],['Jam Pembelajaran',`Kelas ${k} = ${jml('Ganjil')+jml('Genap')} JP Per Tahun; Semester 1 ${jml('Ganjil')} JP, Semester 2 ${jml('Genap')} JP`]])+
   '<p><i><b>Keterangan penomoran:</b><br>1.2.3 : Angka pertama menunjukkan kelas, angka kedua menunjukkan semester, angka ketiga menunjukkan urutan TP.</i></p>');
  pasang('atp');
@@ -755,7 +757,7 @@ async function vAtp(){
   baris(pilih('Kelas','kelas',KLS,x?.kelas??k),pilih('Semester','semester',SEM,x?.semester??semester()))+
   baris(isian('Urutan','urut',x?.urut??r.filter(y=>y.semester===semester()).length+1,'type="number" min="1" required'),isian('Kode TP','kode',x?.kode),isian('Jumlah JP','jp',x?.jp??12,'type="number" min="1" max="200" required'))+
   baris(pilih('Elemen','elemen',ELEMEN,x?.elemen))+baris(area('Capaian pembelajaran','cp',x?.cp))+baris(isian('Lingkup materi','bab',x?.bab,'required'))+baris(area('Tujuan pembelajaran','tp',x?.tp,'required'))+
-  baris(isian('Waktu pelaksanaan','waktu',x?.waktu),isian('Keterangan','ket',x?.ket)),
+  baris(isian('Keterangan','ket',x?.ket)),
   'Simpan',async v=>{const row={...v,kelas:+v.kelas,urut:+v.urut,jp:+v.jp};
    await q(x?sb.from('atp').update(row).eq('id',x.id):sb.from('atp').insert(row));st.kls=row.kelas;st.sem=row.semester;toast('ATP tersimpan');go('atp')});
  $('#ta').onclick=()=>form();
@@ -825,12 +827,14 @@ async function vProta(){
  pasang('prota');
 }
 
-// bagi JP berurutan ke minggu efektif (minimal 3 hari Senin–Sabtu tidak libur/asesmen)
-function bagiJP(rows,sem,libur,jpm){
+// bagi JP berurutan ke minggu efektif. Ada jadwal: minimal satu hari PAI tidak libur/asesmen. Tanpa jadwal: minimal 3 hari Senin–Sabtu.
+// shortcut: PAI dua hari seminggu dengan satu hari merah tetap dapat JP penuh, bagi per sesi bila jadwalnya begitu
+function bagiJP(rows,sem,libur,jpm,hari=[]){
  const [y0,y1]=TA.split('/').map(Number),y=sem==='Ganjil'?y0:y1,awal=sem==='Ganjil'?6:0,minggu=[];
  for(let m=awal;m<awal+6;m++){let n=0;for(let d=new Date(y,m,1);d.getMonth()===m;d.setDate(d.getDate()+1)){
    if(d.getDay()!==1)continue;
-   minggu.push({m,ke:++n,efektif:[0,1,2,3,4,5].filter(i=>!libur.has(ymd(new Date(y,m,d.getDate()+i)))).length>=3})}
+   const buka=[0,1,2,3,4,5].map(i=>new Date(y,m,d.getDate()+i)).filter(x=>!libur.has(ymd(x))),ajar=hari.length?buka.filter(x=>hari.includes(x.getDay())):buka;
+   minggu.push({m,ke:++n,efektif:hari.length?ajar.length>0:buka.length>=3,tgl:hari.length?ajar:ajar.slice(0,1)})}
   while(n<5)minggu.push({m,ke:++n,efektif:false})}
  let w=0,terisi=0,sisa=0;
  const alokasi=rows.map(x=>{const a={};let jp=x.jp;if(terisi){w++;terisi=0} // tiap TP mulai di minggu baru
@@ -838,18 +842,30 @@ function bagiJP(rows,sem,libur,jpm){
   if(w>=minggu.length){sisa+=jp;break}const n=Math.min(jp,jpm-terisi);a[w]=(a[w]||0)+n;jp-=n;terisi+=n}return a});
  return{minggu,alokasi,sisa};
 }
+// hari PAI kelas k (dari Jadwal Pelajaran) dan tanggal libur setahun pelajaran
+async function dataKaldik(k){
+ const[y0,y1]=TA.split('/').map(Number),r=st.rombel.find(x=>+(x.nama.match(/\d/)||[])[0]===k);
+ const[kal,jd]=await Promise.all([q(sb.from('kalender').select('tanggal,jenis').in('jenis',['libur_nasional','libur_sekolah','asesmen']).gte('tanggal',`${y0}-07-01`).lte('tanggal',`${y1}-07-07`)),
+  r?q(sb.from('jadwal').select('hari').eq('rombel_id',r.id).eq('mapel_id',st.mapel.id)):[]]);
+ return{libur:new Set(kal.map(x=>x.tanggal)),hari:[...new Set(jd.map(x=>x.hari))],adaLiburSekolah:kal.some(x=>x.jenis==='libur_sekolah'),rombel:r?.nama};
+}
+// "14, 21, 28 Jul 2026; 4 Agu 2026"
+function tulisTanggal(L){
+ const g={};for(const d of L)(g[d.toLocaleDateString('id-ID',{month:'short',year:'numeric'})]??=[]).push(d.getDate());
+ return Object.entries(g).map(([b,h])=>`${h.join(', ')} ${b}`).join('; ');
+}
+const catatanKaldik=(D,k)=>`<div class="card noprint">${D.hari.length?`Tanggal mengikuti hari PAI kelas ${esc(D.rombel)}: <b>${D.hari.map(h=>HARI[h]).join(', ')}</b>. Tanggal merah dilewati.`:`<span style="color:var(--bad)"><b>Jadwal PAI kelas ${k} belum diisi.</b> Tanggal memakai hari masuk pertama tiap minggu. Isi di menu Jadwal Pelajaran.</span>`}${D.adaLiburSekolah?'':' <span style="color:var(--bad)">Libur sekolah belum ada di Kalender Pendidikan.</span>'}</div>`;
 async function vPromes(){
  const jpm=st.jpm||3,k=st.kls||1,[y0,y1]=TA.split('/').map(Number);
- const[r,kal]=await Promise.all([atpData(),q(sb.from('kalender').select('tanggal').in('jenis',['libur_nasional','libur_sekolah','asesmen']).gte('tanggal',`${y0}-07-01`).lte('tanggal',`${y1}-07-07`))]);
- const libur=new Set(kal.map(x=>x.tanggal));let sisa=0;
+ const[r,D]=await Promise.all([atpData(),dataKaldik(k)]);let sisa=0;
  const blok=(s,i)=>{const l=r.filter(x=>x.semester===s);if(!l.length)return '';
-  const h=bagiJP(l,s,libur,jpm);sisa+=h.sisa;const bln=[...new Set(h.minggu.map(w=>w.m))];
+  const h=bagiJP(l,s,D.libur,jpm,D.hari);sisa+=h.sisa;const bln=[...new Set(h.minggu.map(w=>w.m))];
   return lembar('PROSEM',`<div class="tw"><table class="sem"><thead><tr><th rowspan="3">No</th><th rowspan="3">ATP</th><th rowspan="3">Alokasi Waktu</th><th colspan="30">Tahun ${i?y1:y0}</th></tr><tr>${bln.map(m=>`<th colspan="5">${new Date(2026,m,1).toLocaleDateString('id-ID',{month:'long'}).toUpperCase()}</th>`).join('')}</tr><tr>${h.minggu.map(w=>`<th>${w.ke}</th>`).join('')}</tr></thead><tbody>${l.map((x,n)=>{const isi=Object.keys(h.alokasi[n]),akhir=isi.at(-1);return `<tr><td class="n">${n+1}</td><td><b>${esc(x.kode)}</b> ${esc(x.tp)}</td><td class="n"><b>${x.jp}</b></td>${h.minggu.map((w,j)=>`<td class="${isi.includes(String(j))?String(j)===akhir?'uji':'on':''}"></td>`).join('')}</tr>`}).join('')}</tbody></table></div>${ttd()}`,
    judul('PEMETAAN LINGKUP MATERI DALAM SATU SEMESTER','PROSEM')+info([['Nama Sekolah',st.profil.sekolah||''],['Mata Pelajaran','Pendidikan Agama Islam dan Budi Pekerti'],['Kelas / Semester',`${ROM[k]} / ${i+1}`],['Tahun Ajaran',TA]]))};
  const isi=SEM.map(blok).join('');
  $('#main').innerHTML=kepala('Program Semester (Promes)','<button id="cetak">Cetak</button>',false,pilih('JP per minggu','jpm',[2,3,4],jpm))+
  (sisa?`<div class="card noprint" style="color:var(--bad)">${sisa} JP tidak muat. Cek JP per minggu atau Kalender Pendidikan.</div>`:'')+
- (isi?isi+'<p class="noprint">Hijau = minggu belajar. Merah = minggu terakhir TP (asesmen). Minggu libur mengikuti Kalender Pendidikan.</p>':kosong);
+ (isi?catatanKaldik(D,k)+isi+'<p class="noprint">Hijau = minggu belajar. Merah = minggu terakhir TP (asesmen). Minggu libur mengikuti Kalender Pendidikan.</p>':kosong);
  pasang('promes');
 }
 
