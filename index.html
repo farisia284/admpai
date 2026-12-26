@@ -122,7 +122,7 @@ td.tinggi,.ktk.tinggi{background:#dbeafe;color:#1e40af;font-weight:700}td.rendah
 .sebar{margin-bottom:14px}.sebar h3{display:flex;justify-content:space-between;gap:8px;margin:0 0 4px;font-size:.85rem}.sebar .tr i{animation:gx .7s both}
 .nama{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.gr .nama button{min-height:36px;padding:0 10px;background:#f2f4f7;color:var(--ink);font-weight:400;font-size:.8rem}.gr .nama button[aria-pressed=true]{background:#eef2ff;font-weight:700}
 .awas button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:44px;background:none;color:var(--ink);font-weight:400;text-align:left;padding:4px 0;border-radius:0;border-bottom:1px solid var(--line)}.awas span:last-child{color:var(--bad);text-align:right;font-size:.85rem}.awas summary{min-height:44px;cursor:pointer;display:flex;align-items:center}
-textarea.cp{width:100%;min-width:220px;min-height:96px}.hc{display:none}@media print{textarea.cp{display:none}.hc{display:block}}
+textarea.cp{width:100%;min-width:220px;min-height:96px}.hc{display:none}.paper.ulangan{display:none}dialog.modal.lebar{width:min(900px,calc(100% - 16px))}.paper.edit{max-height:62vh;overflow:auto;margin-bottom:12px;outline-offset:2px}@media print{.cetak-ulangan .paper{display:none}.cetak-ulangan .paper.ulangan{display:block;break-before:auto}}@media print{textarea.cp{display:none}.hc{display:block}}
 
 /* tema kaca. Semua di dalam @media screen supaya hasil cetak tetap hitam di kertas putih */
 #bar{display:none}
@@ -442,7 +442,7 @@ async function go(v){$$('#nav button').forEach(b=>b.setAttribute('aria-current',
  const pindah=v!==halaman;halaman=v;
  const G=pindah?angkatKaca():[];if(pindah){geserGumpal(true);geserLampu(v);const j=$('#judul');j.style.animation='none';j.offsetWidth;j.style.animation=''}
  $('.aku b').textContent=st.profil.nama||'Guru';
- $('#main').innerHTML='<p>Memuat…</p>';try{await V[v]()}catch(e){console.error(e)}
+ $('#main').classList.remove('cetak-ulangan');$('#main').innerHTML='<p>Memuat…</p>';try{await V[v]()}catch(e){console.error(e)}
  if(pindah){window.scrollTo(0,0);labuhkanKaca(G);hitung()}
  const r=$('#rid');if(r)r.onchange=()=>{st.rid=r.value;go(v)};if(!pindah)window.scrollTo(0,0)}
 
@@ -460,14 +460,14 @@ async function vDash(){
  $('#main').innerHTML=`<div class="card sapa"><div><h1>Assalamu’alaikum, ${esc(st.profil.nama||'Guru')}</h1><div class="acts" style="margin-top:8px"><label class="f">Tahun pelajaran<select id="pta">${[...new Set([taBaru(TA,-1),TA,taBaru(TA)])].map(t=>`<option${t===TA?' selected':''}>${t}</option>`).join('')}</select></label>
  <label class="f">Semester<select id="psm">${SEM.map(x=>`<option${x===(st.profil.semester||'Ganjil')?' selected':''}>${x}</option>`).join('')}</select></label></div></div><div><div class="jam" id="jam" role="timer" aria-label="Jam sekarang"></div><small id="hari" style="text-align:right"></small></div></div>
  ${umur===null||umur>=7?`<div class="card row" id="ingat" style="align-items:center"><span style="flex:1;min-width:220px"><b>Cadangkan data.</b> ${umur===null?'Belum pernah diunduh di perangkat ini.':`Cadangan terakhir ${umur} hari lalu.`}</span><button id="bk2">Unduh Cadangan</button></div>`:''}
+ <div class="duo"><div class="card"><h2>Jadwal hari ini (${HARI[hr]})</h2>${jd.length?jd.map(x=>`<div class="item"><span>${esc(x.jam_mulai)}${x.jam_selesai?'–'+esc(x.jam_selesai):''}</span><span><b>${esc(rn(x.rombel_id))}</b>${sekarang(x)?' <span class="badge ok">Sekarang</span>':''}</span></div>`).join(''):'<div class="empty">Tidak ada jadwal hari ini.</div>'}</div>
+ <div class="card"><h2>Agenda hari ini</h2>${ag.length?ag.map(x=>`<div class="item"><span>${JK[x.jenis]}</span><span>${esc(x.keterangan||'')}</span></div>`).join(''):'<div class="empty">Tidak ada agenda.</div>'}</div></div>
  <div id="perhatian"></div>
  <div class="stat">
  <div class="card"><small>Sesi hari ini</small><div class="big">${jd.length}</div><small>${st.rombel.length} kelas aktif</small></div>
  <div class="card"><small>Jumlah siswa</small><div class="big">${st.siswa.length}</div><small>${L} L · ${P} P</small></div>
  <div class="card"><small>Belum ada nilai</small><div class="big">${kosong}</div><small>siswa</small></div></div>
  <div class="pintas">${[['presensi','Presensi','cek'],['nilai','Input Nilai','pena'],['jurnal','Jurnal','buku'],['catatan','Catatan','catat'],['jadwal','Jadwal','kal'],['rpm','RPM','berkas']].map(([v,l,i])=>`<button data-ke="${v}">${ik(i)}${l}</button>`).join('')}</div>
- <div class="duo"><div class="card"><h2>Jadwal hari ini (${HARI[hr]})</h2>${jd.length?jd.map(x=>`<div class="item"><span>${esc(x.jam_mulai)}${x.jam_selesai?'–'+esc(x.jam_selesai):''}</span><span><b>${esc(rn(x.rombel_id))}</b>${sekarang(x)?' <span class="badge ok">Sekarang</span>':''}</span></div>`).join(''):'<div class="empty">Tidak ada jadwal hari ini.</div>'}</div>
- <div class="card"><h2>Agenda hari ini</h2>${ag.length?ag.map(x=>`<div class="item"><span>${JK[x.jenis]}</span><span>${esc(x.keterangan||'')}</span></div>`).join(''):'<div class="empty">Tidak ada agenda.</div>'}</div></div>
  <div id="grafik"></div>`;
  $$('[data-ke]').forEach(b=>b.onclick=()=>go(b.dataset.ke));
  $('#pta').onchange=$('#psm').onchange=async()=>{await gantiPeriode($('#pta').value,$('#psm').value);go('dashboard')};
@@ -994,7 +994,8 @@ const semester=()=>st.sem||st.profil.semester||'Ganjil';
 const kepala=(judul,tombol,pakaiSem,lain='')=>`<div class="head noprint"><h1>${judul}</h1><div class="acts">${tombol}<button class="dng" id="hps">Hapus Semua</button></div></div>
  <div class="card noprint"><div class="row" style="margin:0">${pilih('Kelas','kls',KLS,st.kls||1)}${pakaiSem?pilih('Semester','sem',SEM,semester()):''}${lain}</div></div>`;
 const pasang=v=>{for(const[id,k]of[['#p-kls','kls'],['#p-sem','sem'],['#p-jpm','jpm']]){const e=$(id);if(e)e.onchange=()=>{st[k]=k==='sem'?e.value:+e.value;st.dokId='';go(v)}}
- const c=$('#cetak');if(c)c.onclick=()=>window.print();$('#hps').onclick=()=>hapusAdm(v)};
+ const c=$('#cetak');if(c)c.onclick=()=>window.print();
+ const ed=$('#ed');if(ed)ed.onclick=()=>{toast('Isinya dari ATP. Edit TP di sini, dokumen lain ikut berubah.');go('atp')};$('#hps').onclick=()=>hapusAdm(v)};
 function tanyaHapus(judul,pesan,satu,semua,jalan){
  modal(judul,`<p>${pesan}<br>Cadangan data diunduh dulu secara otomatis.</p>`+baris(pilih('Yang dihapus','lingkup',[satu,semua],satu)),'Hapus Semua',
   async f=>{await unduhCadangan();await jalan(f.lingkup===semua)});
@@ -1106,7 +1107,7 @@ async function imporAtp(f){
 
 async function vKktp(){
  const r=await atpData(),k=st.kls||1,p=st.profil;
- $('#main').innerHTML=kepala('KKTP','<button id="cetak">Cetak</button>')+
+ $('#main').innerHTML=kepala('KKTP','<button class="sec" id="ed">Edit</button><button id="cetak">Cetak</button>')+
  lembar('KKTP',r.length?`<div class="tw"><table><thead><tr><th rowspan="3">NO</th><th rowspan="3">ELEMEN</th><th rowspan="3">MATERI POKOK</th><th rowspan="3">DESKRIPSI CAPAIAN PEMBELAJARAN</th><th colspan="4">INTERVAL</th></tr><tr><th>Perlu Bimbingan</th><th>Cukup</th><th>Baik</th><th>Sangat Baik</th></tr><tr><th>50–59</th><th>60–69</th><th>70–89</th><th>90–100</th></tr></thead><tbody>${r.map((x,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(x.elemen)}</b></td><td>${esc(x.bab)}</td><td><b>${esc(x.kode)}</b> ${esc(x.tp)}</td><td></td><td></td><td class="on"></td><td></td></tr>`).join('')}</tbody></table></div>${ttd()}`:kosong,
   judul('KRITERIA KETERCAPAIAN TUJUAN PEMBELAJARAN','( K K T P )')+info([['Penyusun',p.nama||''],['Instansi',p.sekolah||''],['Mata Pelajaran','Pendidikan Agama Islam dan Budi Pekerti'],['Tahun Pelajaran',TA],['Fase / Kelas',`${fase(k)} / ${k}`]]));
  pasang('kktp');
@@ -1114,7 +1115,7 @@ async function vKktp(){
 
 async function vProta(){
  const r=await atpData(),k=st.kls||1;
- $('#main').innerHTML=kepala('Program Tahunan (Prota)','<button id="cetak">Cetak</button>')+
+ $('#main').innerHTML=kepala('Program Tahunan (Prota)','<button class="sec" id="ed">Edit</button><button id="cetak">Cetak</button>')+
  lembar('PROTA',r.length?`<div class="tw"><table><thead><tr><th>No</th><th>Alur Tujuan Pembelajaran</th><th>Materi</th><th>Alokasi Waktu (JP)</th><th>Semester</th></tr></thead><tbody>${r.map((x,i)=>`<tr class="bab"><td colspan="5"><b>Bab ${i+1}</b></td></tr><tr><td class="n">${i+1}</td><td><b>${esc(x.kode)}</b> ${esc(x.tp)}</td><td>${esc(x.bab)}</td><td class="n"><b>${x.jp}</b></td><td class="n"><b>${SEM.indexOf(x.semester)+1}</b></td></tr>`).join('')}</tbody></table></div>${ttd()}`:kosong,
   judul('PROGRAM TAHUNAN','KURIKULUM MERDEKA')+info([['Mata Pelajaran','Pendidikan Agama Islam dan Budi Pekerti'],['Sekolah',st.profil.sekolah||''],['Tahun Pelajaran',TA],['Fase / Kelas',`${fase(k)} / ${k}`]]));
  pasang('prota');
@@ -1156,7 +1157,7 @@ async function vPromes(){
   return lembar('PROSEM',`<div class="tw"><table class="sem"><thead><tr><th rowspan="3">No</th><th rowspan="3">ATP</th><th rowspan="3">Alokasi Waktu</th><th colspan="30">Tahun ${i?y1:y0}</th></tr><tr>${bln.map(m=>`<th colspan="5">${new Date(2026,m,1).toLocaleDateString('id-ID',{month:'long'}).toUpperCase()}</th>`).join('')}</tr><tr>${h.minggu.map(w=>`<th>${w.ke}</th>`).join('')}</tr></thead><tbody>${l.map((x,n)=>{const isi=Object.keys(h.alokasi[n]),akhir=isi.at(-1);return `<tr><td class="n">${n+1}</td><td><b>${esc(x.kode)}</b> ${esc(x.tp)}</td><td class="n"><b>${x.jp}</b></td>${h.minggu.map((w,j)=>`<td class="${isi.includes(String(j))?String(j)===akhir?'uji':'on':''}"></td>`).join('')}</tr>`}).join('')}</tbody></table></div>${ttd(tglTtd(s))}`,
    judul('PEMETAAN LINGKUP MATERI DALAM SATU SEMESTER','PROSEM')+info([['Nama Sekolah',st.profil.sekolah||''],['Mata Pelajaran','Pendidikan Agama Islam dan Budi Pekerti'],['Kelas / Semester',`${ROM[k]} / ${i+1}`],['Tahun Ajaran',TA]]))};
  const isi=SEM.map(blok).join('');
- $('#main').innerHTML=kepala('Program Semester (Promes)','<button id="cetak">Cetak</button>',false,pilih('JP per minggu','jpm',[2,3,4],jpm))+
+ $('#main').innerHTML=kepala('Program Semester (Promes)','<button class="sec" id="ed">Edit</button><button id="cetak">Cetak</button>',false,pilih('JP per minggu','jpm',[2,3,4],jpm))+
  (sisa?`<div class="card noprint" style="color:var(--bad)">${sisa} JP tidak muat. Cek JP per minggu atau Kalender Pendidikan.</div>`:'')+
  (isi?catatanKaldik(D,k)+isi+'<p class="noprint">Hijau = minggu belajar. Merah = minggu terakhir TP (asesmen). Minggu libur mengikuti Kalender Pendidikan.</p>':kosong);
  pasang('promes');
@@ -1166,7 +1167,7 @@ async function vPromes(){
 const DOK={rpm:['RPM',[['pertemuan','Jumlah pertemuan'],['metode','Model / metode'],['awal','Kegiatan awal'],['inti','Kegiatan inti'],['penutup','Penutup'],['asesmen','Asesmen']]],
  rangkuman:['Rangkuman Materi',[['rangkuman','Rangkuman']]],
  lkpd:['LKPD',[['petunjuk','Petunjuk'],['tugas','Soal / tugas']]],
- asesmen:['Asesmen / Soal',[['pg','A. Pilihan ganda'],['isian','B. Isian'],['uraian','C. Uraian'],['kunci','Kunci jawaban (tidak ikut tercetak)']]]};
+ asesmen:['Asesmen / Soal',[['pg','A. Pilihan ganda'],['isian','B. Isian'],['uraian','C. Uraian'],['kunci','Kunci jawaban (hanya di Cetak Administrasi)']]]};
 const warna=c=>/^[0-9a-f]{6}$/i.test(c)?'#'+c:'';
 function docxHtml(el){
  if(el.localName==='p'){
@@ -1217,25 +1218,57 @@ function sinkron(html,tgl,rpm){
  if(buang.length){buang[0].before(blok.content);buang.forEach(e=>e.remove())}else B.append(blok.content);
  return B.innerHTML;
 }
+// lembar untuk siswa: dari judul ulangan sampai sebelum kunci/rubrik; '' bila batasnya tidak ketemu
+function potongUlangan(html){
+ const B=new DOMParser().parseFromString(html,'text/html').body,E=[...B.children],t=e=>e.textContent.replace(/\s+/g,' ').trim();
+ const pg=E.findIndex(e=>e.tagName==='P'&&/^(?:[A-Z]\s*[.)]\s*)?(soal )?pilihan ganda/i.test(t(e)));if(pg<0)return '';
+ let a=pg-1;while(a>=0&&!(E[a].tagName!=='DIV'&&/^(ulangan|asesmen|penilaian|sumatif|soal)\b/i.test(t(E[a]))))a--;if(a<0)return '';
+ const KUNCI=/^\W*(?:bagian\s*\w+\W*|[A-Z0-9]{1,3}[.)]\s*)?(kunci jawaban|pedoman (pe)?n?skoran|rubrik|pembahasan|pengolahan nilai)/i;
+ let z=E.findIndex((e,i)=>i>pg&&KUNCI.test(t(e)));if(z<0)z=E.length;
+ while(z>pg&&/^(bagian\b.*)?$/i.test(t(E[z-1])))z--;
+ return E.slice(a,z).filter(e=>!e.classList.contains('ttd')).map(e=>e.outerHTML).join('');
+}
+// hasil ketikan dirapikan dulu: bersih() membuang tag asing BESERTA isinya, jadi di sini dibungkus/dibuka
+function rapikanEdit(html){
+ const B=new DOMParser().parseFromString(html,'text/html').body;
+ [...B.querySelectorAll('*')].reverse().forEach(e=>{if(/^(P|B|I|BR|SPAN|TABLE|TBODY|TR|TD)$/.test(e.tagName))return;
+  if(e.tagName==='DIV'){const p=B.ownerDocument.createElement('p');if(e.getAttribute('style'))p.setAttribute('style',e.getAttribute('style'));p.append(...e.childNodes);e.replaceWith(p)}
+  else e.replaceWith(...e.childNodes)});
+ return bersih(B.innerHTML);
+}
+function editDok(judul,html,simpan){
+ let el;modal(`Edit ${judul}`,`<p style="margin-top:0;color:var(--mut);font-size:.85rem">Ketuk teks untuk mengubah. Nama, NIP, dan tanda tangan diatur di Pengaturan Sekolah.</p><div class="paper dok edit" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Isi dokumen">${bersih(html)}</div>`,'Simpan',
+  async()=>{if(!el.textContent.trim()){toast('Dokumen kosong, tidak disimpan',1);throw 0}await simpan(rapikanEdit(el.innerHTML))});
+ const d=$$('dialog.modal').at(-1);d.classList.add('lebar');el=$('.edit',d);d.oncancel=e=>e.preventDefault();
+ document.execCommand('defaultParagraphSeparator',false,'p');
+ el.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'))};
+}
 async function vDok(k){
  const[nama,kolom]=DOK[k],r=await atpData(),sem=semester(),l=r.filter(x=>x.semester===sem);
  const d=r.length?await q(sb.from('adm_dok').select('*').eq('jenis',k).in('atp_id',r.map(x=>x.id))):[];
  const m=Object.fromEntries(d.map(x=>[x.atp_id,x.isi]));
  const x=l.find(y=>y.id===st.dokId&&m[y.id])||l.find(y=>m[y.id]),bab=y=>r.indexOf(y)+1,v=x&&m[x.id];
+ const bagian=kunci=>kolom.filter(([n])=>(kunci||n!=='kunci')&&v[n]).map(([n,t])=>`<h2>${n==='kunci'?'Kunci Jawaban':t}</h2><div class="pre">${esc(v[n])}</div>`).join('');
  const badan=!v?'':v.html?bersih(v.html):judul(esc(nama.toUpperCase()),`Bab ${bab(x)} — ${esc(x.bab)}`)+info([['Kelas / Semester',`${ROM[x.kelas]} / ${SEM.indexOf(x.semester)+1}`],['Alokasi Waktu',x.jp+' JP'],['Tujuan Pembelajaran',x.tp]])+
   (k==='asesmen'||k==='lkpd'?'<p>Nama : ....................................&emsp; Kelas : ........&emsp; Tanggal : ................</p>':'')+
-  kolom.filter(([n])=>n!=='kunci'&&v[n]).map(([n,t])=>`<h2>${t}</h2><div class="pre">${esc(v[n])}</div>`).join('');
+  bagian(true);
  const isi=v?sinkron(badan,k==='rpm'?tglPanjang(v.tgl):tglTtd(x.semester),k==='rpm'):'';
- $('#main').innerHTML=kepala(nama,'<button id="imp">Impor Word</button><button class="sec" id="cetak">Cetak</button>',true)+
- `<div class="noprint">${l.map(y=>`<div class="card"><div class="head" style="margin:0"><div style="flex:1;min-width:200px"><b>Bab ${bab(y)}. ${esc(y.bab)}</b> <span class="badge ${m[y.id]?'ok':''}">${m[y.id]?'Terisi':'Belum diisi'}</span><div style="color:var(--mut)">${esc(y.tp)}</div></div><div class="acts">${m[y.id]?`<button class="sec" data-lihat="${y.id}">Lihat</button>`:''}${m[y.id]?.html?`<button class="dng" data-buang="${y.id}">Hapus</button>`:`<button class="sec" data-isi="${y.id}">${m[y.id]?'Ubah':'Isi'}</button>`}</div></div></div>`).join('')||kosong}</div>`+
+ // isian manual: buang kunci (selalu bagian terakhir); file impor: potong lembar soalnya
+ const soal=!v||k!=='asesmen'?'':v.html?potongUlangan(isi):badan.replace(bagian(true),bagian(false));
+ $('#main').innerHTML=kepala(nama,'<button id="imp">Impor Word</button>'+(k==='asesmen'?'<button class="sec" id="cetak">Cetak Administrasi</button><button class="sec" id="cu">Cetak Ulangan</button>':'<button class="sec" id="cetak">Cetak</button>'),true)+
+ `<div class="noprint">${l.map(y=>`<div class="card"><div class="head" style="margin:0"><div style="flex:1;min-width:200px"><b>Bab ${bab(y)}. ${esc(y.bab)}</b> <span class="badge ${m[y.id]?'ok':''}">${m[y.id]?'Terisi':'Belum diisi'}</span><div style="color:var(--mut)">${esc(y.tp)}</div></div><div class="acts">${m[y.id]?`<button class="sec" data-lihat="${y.id}">Lihat</button>`:''}<button class="sec" data-isi="${y.id}">${m[y.id]?'Edit':'Isi'}</button>${m[y.id]?.html?`<button class="dng" data-buang="${y.id}">Hapus</button>`:''}</div></div></div>`).join('')||kosong}</div>`+
  (v&&k==='rpm'?`<div class="card noprint"><label class="f" style="max-width:280px">Tanggal RPM Bab ${bab(x)}<input type="date" id="tglrpm" value="${esc(v.tgl||'')}"></label><small style="color:var(--mut)">Khusus RPM bab ini. Kosong = tanggal dari file impor, atau titik-titik.</small></div>`:'')+
- (v?lembar('',isi,'',k==='rangkuman'?'b5':'a4'):'');
+ (v?lembar('',isi,'',k==='rangkuman'?'b5':'a4'):'')+(soal?lembar('',soal,'','a4 ulangan'):'');
  if($('#tglrpm'))$('#tglrpm').onchange=async e=>{await q(sb.from('adm_dok').upsert({atp_id:x.id,jenis:k,isi:{...v,tgl:e.target.value}},{onConflict:'atp_id,jenis'}));st.dokId=x.id;toast('Tanggal RPM tersimpan');go(k)};
  pasang(k);
+ if(k==='asesmen'){const cetak=ulangan=>{$('#main').classList.toggle('cetak-ulangan',ulangan);window.print()};
+  $('#cetak').onclick=()=>cetak(false);
+  $('#cu').onclick=()=>soal?cetak(true):toast(v?'Lembar soal tidak ditemukan. Perlu judul "Ulangan Harian" dan "A. Pilihan Ganda".':'Belum ada soal untuk dicetak',1)}
  $('#imp').onclick=()=>pilihFile('.docx',true,f=>imporDok(k,f));
  $$('[data-lihat]').forEach(b=>b.onclick=()=>{st.dokId=b.dataset.lihat;go(k)});
  $$('[data-buang]').forEach(b=>b.onclick=async()=>{if(!await tanya('Hapus dokumen impor ini?'))return;await q(sb.from('adm_dok').delete().eq('atp_id',b.dataset.buang).eq('jenis',k));go(k)});
  $$('[data-isi]').forEach(b=>b.onclick=()=>{const y=r.find(z=>z.id===b.dataset.isi);
+  if(m[y.id]?.html)return editDok(`${nama}: ${esc(y.bab)}`,m[y.id].html,async html=>{await q(sb.from('adm_dok').upsert({atp_id:y.id,jenis:k,isi:{...m[y.id],html}},{onConflict:'atp_id,jenis'}));st.dokId=y.id;toast('Tersimpan');go(k)});
   modal(`${nama}: ${esc(y.bab)}`,kolom.map(([n,t])=>baris(area(t,n,m[y.id]?.[n]))).join(''),'Simpan',
    async v=>{await q(sb.from('adm_dok').upsert({atp_id:y.id,jenis:k,isi:{tgl:m[y.id]?.tgl,...v}},{onConflict:'atp_id,jenis'}));st.dokId=y.id;toast('Tersimpan');go(k)})});
 }
@@ -1249,7 +1282,7 @@ async function vRemedial(){
  const nilai=(x,a,n)=>m[x.id]?.[a+'_'+n]??ASPEK.find(z=>z[0]===n)[a==='r'?2:3];
  const tabel=(h,b)=>`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${b}</tbody></table></div>`;
  $('#main').innerHTML=kepala('Program Remedial & Pengayaan','<button id="imp">Impor Word</button><button class="sec" id="cetak">Cetak</button>')+
- `<div class="card noprint">${r.map((x,i)=>`<div class="item"><span>Bab ${i+1}. ${esc(x.bab)} <span class="badge ${m[x.id]?'ok':''}">${m[x.id]?'Terisi':'Belum diisi'}</span></span><button class="sec" data-isi="${x.id}">${m[x.id]?'Ubah':'Isi'}</button></div>`).join('')||kosong}</div>`+
+ `<div class="card noprint">${r.map((x,i)=>`<div class="item"><span>Bab ${i+1}. ${esc(x.bab)} <span class="badge ${m[x.id]?'ok':''}">${m[x.id]?'Terisi':'Belum diisi'}</span></span><button class="sec" data-isi="${x.id}">${m[x.id]?'Edit':'Isi'}</button></div>`).join('')||kosong}</div>`+
  (r.length?lembar('',`<div style="text-align:center"><b>${esc((p.sekolah||'').toUpperCase())}</b>${judul('PROGRAM REMEDIAL DAN PENGAYAAN','')}<b>PENDIDIKAN AGAMA ISLAM DAN BUDI PEKERTI</b><h1>KELAS ${k}</h1></div>`+
   info([['Satuan Pendidikan',p.sekolah||''],['Mata Pelajaran','Pendidikan Agama Islam dan Budi Pekerti'],['Kelas / Fase',`${k} / ${fase(k)}`],['Tahun Pelajaran',TA],['Guru PAI',p.nama||''],['Acuan',`RPM PAI Kelas ${k} Bab 1–${r.length} dan ATP ${TA}`]])+
   `<div class="pisah"><h2>A. Dasar dan Alur Pelaksanaan</h2><ol><li>Program remedial diberikan kepada peserta didik yang belum mencapai Kriteria Ketercapaian Tujuan Pembelajaran (KKTP) pada asesmen formatif/sumatif tiap bab; ambang ketercapaian mengikuti dokumen KKTP sekolah.</li><li>Program pengayaan diberikan kepada peserta didik yang telah mencapai KKTP agar mendalami dan memperluas pemahaman.</li><li>Seluruh kegiatan mengacu pada tujuan pembelajaran, indikator, dan asesmen pada RPM tiap bab dengan pendekatan pembelajaran mendalam (berkesadaran, bermakna, menggembirakan).</li><li>Alokasi waktu remedial dan pengayaan kurang lebih 1–2 JP (1 JP = 35 menit) sebagai saran, dapat disesuaikan dengan kondisi kelas.</li><li>Remedial berupa pembelajaran ulang dengan pendekatan/media berbeda, bimbingan teman sebaya atau guru, lalu asesmen ulang; nilai akhir tetap berdasarkan capaian setelah remedial.</li></ol><h2>B. Rubrik Penentuan Tindak Lanjut</h2>`+
@@ -1341,14 +1374,14 @@ async function vJurnal(){
  await loadSiswa();const ids=st.rombel.map(x=>x.id);
  const r=ids.length?await q(sb.from('jurnal').select('*').in('rombel_id',ids).order('tanggal',{ascending:false}).limit(100)):[];
  $('#main').innerHTML=`<div class="head"><div><h1>Jurnal Harian Mengajar</h1></div><div class="acts"><button id="tj">+ Tambah Jurnal</button><button class="sec" id="lp">Cetak Laporan</button></div></div>
- <div id="jl">${r.map(x=>`<div class="card"><div class="head" style="margin-bottom:6px"><b>${esc(x.tanggal)} · ${esc(rn(x.rombel_id))} · ${esc(x.jam||'')}</b><button class="dng ico" data-id="${x.id}" aria-label="Hapus">${ik('hapus')}</button></div>
+ <div id="jl">${r.map(x=>`<div class="card"><div class="head" style="margin-bottom:6px"><b>${esc(x.tanggal)} · ${esc(rn(x.rombel_id))} · ${esc(x.jam||'')}</b><div class="acts"><button class="sec ico" data-ubah="${x.id}" aria-label="Edit">${ik('pena')}</button><button class="dng ico" data-id="${x.id}" aria-label="Hapus">${ik('hapus')}</button></div></div>
  <div><b>Materi:</b> ${esc(x.materi)}</div><div><b>TP:</b> ${esc(x.tp||'-')}</div><div><b>Kendala:</b> ${esc(x.kendala||'-')}</div><div><b>Refleksi:</b> ${esc(x.refleksi||'-')}</div>${x.link_dokumen?`<div><b>Tautan:</b> ${esc(x.link_dokumen)}</div>`:''}</div>`).join('')||'<div class="empty">Belum ada jurnal.</div>'}</div>`;
- $('#tj').onclick=formJurnal;$('#lp').onclick=()=>{st.dk='jurnal';go('cetak')};
+ $('#tj').onclick=()=>formJurnal();$$('#jl [data-ubah]').forEach(b=>b.onclick=()=>formJurnal(r.find(x=>x.id===b.dataset.ubah)));$('#lp').onclick=()=>{st.dk='jurnal';go('cetak')};
  $$('#jl [data-id]').forEach(b=>b.onclick=async()=>{if(!await tanya('Hapus jurnal ini?'))return;await q(sb.from('jurnal').delete().eq('id',b.dataset.id));go('jurnal')});
 }
-function formJurnal(){
+function formJurnal(x){
  const d=document.createElement('div');
- d.innerHTML=`<div class="card" style="position:fixed;inset:12px;overflow:auto;z-index:8;max-width:700px;margin:auto"><h2>Tambah Jurnal Harian</h2>
+ d.innerHTML=`<div class="card" style="position:fixed;inset:12px;overflow:auto;z-index:8;max-width:700px;margin:auto"><h2>${x?'Edit':'Tambah'} Jurnal Harian</h2>
  <form id="fjr"><div class="row"><label class="f">Kelas<select name="rombel_id">${st.rombel.map(r=>`<option value="${r.id}">${esc(r.nama)}</option>`).join('')}</select></label>
  <label class="f">Tanggal<input type="date" name="tanggal" required value="${ymd(new Date())}"></label><label class="f">Jam ke / waktu<input name="jam" placeholder="1-2 / 07.00"></label></div>
  <label class="f">Materi pokok / topik<input name="materi" required></label>
@@ -1359,8 +1392,10 @@ function formJurnal(){
  <label class="f">Tautan dokumen (opsional)<input name="link_dokumen" type="url"></label>
  <div class="row"><button>Simpan Jurnal</button><button type="button" class="sec" id="bt">Batal</button></div></form></div>`;
  document.body.appendChild(d);$('#bt',d).onclick=()=>d.remove();
+ if(x)for(const e of $('#fjr',d).elements)if(e.name)e.value=x[e.name]??'';
  $('#fjr',d).onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
-  await q(sb.from('jurnal').insert({...f,mapel_id:st.mapel.id,link_dokumen:f.link_dokumen||null,jam:f.jam||null}));d.remove();toast('Jurnal tersimpan');go('jurnal')};
+  const row={...f,mapel_id:st.mapel.id,link_dokumen:f.link_dokumen||null,jam:f.jam||null};
+  await q(x?sb.from('jurnal').update(row).eq('id',x.id):sb.from('jurnal').insert(row));d.remove();toast('Jurnal tersimpan');go('jurnal')};
 }
 
 /* buku absensi semester: kolom minggu 1-5 = tanggal 1-7, 8-14, dst. */
@@ -1392,7 +1427,7 @@ async function vCetak(){
  $('#main').innerHTML=`<div class="card noprint">${rsel()}<div class="row">
  <label class="f">Dokumen<select id="dk">${[['buku','Buku absensi semester'],['rekap','Rekap presensi bulanan'],['leger','Daftar nilai (leger)'],['jurnal','Jurnal harian']].map(([k,l])=>`<option value="${k}"${k===dk?' selected':''}>${l}</option>`).join('')}</select></label>
  <label class="f">Semester<select id="sc">${SEM.map((x,i)=>`<option value="${x}"${x===semBln()?' selected':''}>Semester ${i+1} (${x})</option>`).join('')}</select></label>
- <label class="f">Bulan<input type="month" id="bn" value="${st.bln}"></label><button id="pr">Cetak / simpan PDF</button><button class="dng" id="hl">Hapus Semua</button></div></div><div id="kertas"></div>`;
+ <label class="f">Bulan<input type="month" id="bn" value="${st.bln}"></label><button id="pr">Cetak / simpan PDF</button><button class="sec" id="el">Edit</button><button class="dng" id="hl">Hapus Semua</button></div></div><div id="kertas"></div>`;
  const draw=async()=>{await loadSiswa();const k=st.rombel.find(r=>r.id===st.rid)||{},d=st.dk=$('#dk').value,sem=semBln();
   if(d==='buku'){$('#kertas').innerHTML=await bukuAbsen(sem);return}
   let isi,judul;
@@ -1406,7 +1441,7 @@ async function vCetak(){
  $('#dk').onchange=draw;
  $('#bn').onchange=e=>{st.bln=e.target.value||st.bln;$('#sc').value=semBln();draw()};
  $('#sc').onchange=e=>{st.bln=TA.split('/')[e.target.value==='Genap'?1:0]+(e.target.value==='Genap'?'-01':'-07');$('#bn').value=st.bln;draw()};
- $('#pr').onclick=()=>window.print();$('#hl').onclick=hapusLaporan;
+ $('#pr').onclick=()=>window.print();$('#hl').onclick=hapusLaporan;$('#el').onclick=()=>go({buku:'presensi',rekap:'presensi',leger:'nilai',jurnal:'jurnal'}[$('#dk').value]);
  await draw();
 }
 
