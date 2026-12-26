@@ -1,0 +1,16 @@
+{
+ "name": "Administrasi Kelas PAI",
+ "short_name": "ADM PAI",
+ "start_url": "./",
+ "display": "standalone",
+ "background_color": "#f6f6f7",
+ "theme_color": "#0b1f5c",
+ "icons": [
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
+}
