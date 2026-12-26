@@ -712,13 +712,18 @@ async function ubahNilai(kunciSel,selesai){
   toast('Nilai diperbarui');selesai()});
 }
 
-/* jenis penilaian */
+/* jenis penilaian: Ulangan Harian n memakai TP ke-n dari ATP kelas dan semester itu */
+const noUH=n=>+(n.match(/(?:ulangan harian|\buh)\D*?(\d+)/i)||[])[1]||0;
+const kelasNo=()=>+(rn(st.rid).match(/\d/)||[])[0]||0;
+const tpKelas=async sem=>kelasNo()?(await q(sb.from('atp').select('*').eq('kelas',kelasNo()).eq('semester',sem).order('urut'))):[];
+const pakaiAtp=(J,tps)=>J.map(j=>{const x=tps[noUH(j.nama)-1];return x?{...j,deskripsi:x.tp,atp:x}:j});
 async function vJenis(){
- await loadJenis();const total=st.jenis.reduce((s,j)=>s+j.bobot,0);
+ await loadJenis();const total=st.jenis.reduce((s,j)=>s+j.bobot,0),J=pakaiAtp(st.jenis,await tpKelas(st.profil.semester||'Ganjil'));
  $('#main').innerHTML=`<div class="head"><div><h1>Komponen & Bobot Penilaian</h1><p style="color:var(--mut);margin:0">${TA} semester ${st.profil.semester||'Ganjil'} · bobot dalam persen</p></div>
  <div class="acts"><span class="badge ${total===100?'ok':''}" style="padding:8px 12px">Total bobot: ${total}%${total===100?' (Ideal)':''}</span><button id="tj">+ Tambah Penilaian</button></div></div>
- <div class="grid">${st.jenis.map(j=>`<div class="card" style="margin:0"><div class="head" style="margin-bottom:8px"><b>${esc(j.nama)}</b><span class="badge">Bobot: ${j.bobot}%</span></div>
- <p style="color:var(--mut);margin:0 0 10px;font-size:.85rem">${j.kode?esc(j.kode)+' · ':''}${esc(j.deskripsi||'Komponen penilaian')}</p>
+ ${st.rid?`<div class="card"><div class="row" style="margin:0">${rsel('Deskripsi ATP untuk kelas')}</div></div>`:''}
+ <div class="grid">${J.map(j=>`<div class="card" style="margin:0"><div class="head" style="margin-bottom:8px"><b>${esc(j.nama)}</b><span class="badge">Bobot: ${j.bobot}%</span></div>
+ <p style="color:var(--mut);margin:0 0 10px;font-size:.85rem">${j.kode?esc(j.kode)+' · ':''}${j.atp?`<b>ATP ${esc(j.atp.kode||noUH(j.nama))}</b>: ${esc(j.deskripsi)}`:noUH(j.nama)&&kelasNo()?`TP ke-${noUH(j.nama)} belum ada di ATP kelas ${kelasNo()}`:esc(j.deskripsi||'Komponen penilaian')}</p>
  <div class="acts"><button class="sec" data-ubah="${j.id}" style="flex:1">Edit Penilaian</button><button class="dng ico" data-hapus="${j.id}" aria-label="Hapus">${ik('hapus')}</button></div></div>`).join('')}</div>`;
  $('#tj').onclick=()=>formJenis();
  $$('[data-ubah]').forEach(b=>b.onclick=()=>formJenis(st.jenis.find(x=>x.id===b.dataset.ubah)));
@@ -746,12 +751,13 @@ const baris=(...f)=>`<div class="row">${f.join('')}</div>`;
 const isian=(l,n,v,attr='')=>`<label class="f">${l}<input name="${n}" value="${esc(v??'')}" ${attr}></label>`;
 const area=(l,n,v,attr='')=>`<label class="f">${l}<textarea name="${n}" ${attr}>${esc(v??'')}</textarea></label>`;
 const pilih=(l,n,opsi,v)=>{if(v!=null&&!opsi.some(o=>String(o)===String(v)))opsi=[...opsi,v];return `<label class="f">${l}<select name="${n}" id="p-${n}">${opsi.map(o=>`<option${String(o)===String(v)?' selected':''}>${esc(o)}</option>`).join('')}</select></label>`};
-function formJenis(j){
+async function formJenis(j){
+ const x=j&&pakaiAtp([j],await tpKelas(st.profil.semester||'Ganjil'))[0].atp;
  modal(`${j?'Ubah':'Tambah'} Jenis Penilaian`,
   baris(isian('Nama penilaian','nama',j?.nama,'required placeholder="Cth: Tugas Harian, Formatif, UTS, UAS"'))+
   baris(isian('Kode','kode',j?.kode,'placeholder="TUGAS-1"'),isian('Bobot persentase (%)','bobot',j?j.bobot:20,'type="number" min="0" max="100" step="1" required'))+
-  baris(area('Deskripsi','deskripsi',j?.deskripsi,'placeholder="Keterangan komponen penilaian"')),
-  'Simpan Penilaian',async v=>{const row={nama:v.nama.trim(),kode:v.kode.trim()||null,bobot:+v.bobot,deskripsi:v.deskripsi.trim()||null};
+  baris(x?area(`Deskripsi (otomatis dari ATP kelas ${kelasNo()})`,'atp',x.tp,'disabled'):area('Deskripsi','deskripsi',j?.deskripsi,'placeholder="Ulangan Harian 1 otomatis memakai TP ke-1 ATP"')),
+  'Simpan Penilaian',async v=>{const row={nama:v.nama.trim(),kode:v.kode.trim()||null,bobot:+v.bobot,...('deskripsi' in v&&{deskripsi:v.deskripsi.trim()||null})};
    if(!row.nama){toast('Isi nama penilaian',1);throw 0}
    await q(j?sb.from('jenis_nilai').update(row).eq('id',j.id):sb.from('jenis_nilai').insert({...row,ta:TA,semester:st.profil.semester||'Ganjil'}));toast('Penilaian tersimpan');go('jenis')});
 }
@@ -1126,19 +1132,21 @@ async function vCetak(){
 
 /* deskripsi capaian rapor */
 function draf(nama,av,J,kkm){
- const L=J.filter(j=>av?.[j.id]!=null).sort((x,y)=>av[y.id]-av[x.id]);if(!L.length)return '';
- const tp=j=>(j.deskripsi||j.nama).trim().replace(/\.+$/,''),t=L[0],r=L[L.length-1],[a,b]=batas(kkm),v=av[t.id];
- if(v<kkm)return `Ananda ${nama} masih perlu bimbingan dalam ${tp(r)}.`;
- let s=`Ananda ${nama} ${v>=b?'menunjukkan penguasaan yang sangat baik':v>=a?'menunjukkan penguasaan yang baik':'menunjukkan penguasaan yang cukup'} dalam ${tp(t)}.`;
- if(av[r.id]<v)s+=` ${av[r.id]<kkm?'Masih perlu bimbingan':'Perlu terus ditingkatkan'} dalam ${tp(r)}.`;
+ const tp=j=>(j.deskripsi||j.nama).trim().replace(/\.+$/,'').replace(/^(peserta didik )?(mampu |dapat )?/i,'').replace(/^Me/,'me'),G={};
+ J.forEach(j=>{if(av?.[j.id]!=null)(G[tp(j)]??=[]).push(av[j.id])});
+ const L=Object.entries(G).map(([t,a])=>({t,v:avg(a)})).sort((x,y)=>y.v-x.v);if(!L.length)return '';
+ const t=L[0],r=L[L.length-1],[a,b]=batas(kkm),v=t.v;
+ if(v<kkm)return `Ananda ${nama} masih perlu bimbingan dalam ${r.t}.`;
+ let s=`Ananda ${nama} ${v>=b?'menunjukkan penguasaan yang sangat baik':v>=a?'menunjukkan penguasaan yang baik':'menunjukkan penguasaan yang cukup'} dalam ${t.t}.`;
+ if(r.v<v)s+=` ${r.v<kkm?'Masih perlu bimbingan':'Perlu terus ditingkatkan'} dalam ${r.t}.`;
  return s;
 }
 async function vCapaian(){
  await loadSiswa();const sw=st.siswa.filter(s=>s.rombel_id===st.rid),ids=sw.map(s=>s.id),kkm=st.profil.kkm||75,semester=st.profil.semester||'Ganjil',kunci_={mapel_id:st.mapel.id,ta:TA,semester};
  const[nl,ada]=await Promise.all([legerData(),ids.length?q(sb.from('capaian').select('siswa_id,teks').eq('mapel_id',st.mapel.id).eq('ta',TA).eq('semester',semester).in('siswa_id',ids)):[]]);
- const m=rekap(nl),tulis=Object.fromEntries(ada.map(x=>[x.siswa_id,x.teks])),harian=st.jenis.filter(j=>kunci(j.nama)<1e6),isiTP=harian.filter(j=>(j.deskripsi||'').trim()),J=isiTP.length?isiTP:harian;
+ const m=rekap(nl),tulis=Object.fromEntries(ada.map(x=>[x.siswa_id,x.teks])),harian=pakaiAtp(st.jenis.filter(j=>kunci(j.nama)<1e6),await tpKelas(semester)),isiTP=harian.filter(j=>(j.deskripsi||'').trim()),J=isiTP.length?isiTP:harian;
  const teks=sw.map(s=>tulis[s.id]??draf(s.nama,m[s.id],J,kkm)),k=st.rombel.find(r=>r.id===st.rid)||{};
- $('#main').innerHTML=`<div class="card noprint">${rsel()}<p style="color:var(--mut);font-size:.85rem">Kalimat dibuat otomatis dari nilai tertinggi dan terendah, semester ${semester} ${esc(TA)}. Periksa dan perbaiki seperlunya. Perubahan tersimpan saat Anda keluar dari kotak.${isiTP.length?'':' <b>Isi kolom Deskripsi di Jenis Penilaian dengan tujuan pembelajaran agar kalimatnya lebih tepat.</b>'}</p>
+ $('#main').innerHTML=`<div class="card noprint">${rsel()}<p style="color:var(--mut);font-size:.85rem">Kalimat dibuat otomatis dari nilai tertinggi dan terendah, semester ${semester} ${esc(TA)}. Periksa dan perbaiki seperlunya. Perubahan tersimpan saat Anda keluar dari kotak.${isiTP.length?'':' <b>Isi ATP kelas ini agar kalimat memakai tujuan pembelajaran.</b>'}</p>
  <div class="acts"><button id="sm">Simpan semua</button><button class="sec" id="sa">Salin semua</button><button class="sec" id="ul">Buat ulang dari nilai</button><button class="sec" id="xl">Unduh Excel rapor</button><button class="sec" id="pr">Cetak</button></div></div>
  ${kertas(`Deskripsi Capaian — ${MAPEL_PAI} — Semester ${semester} ${TA}`,`Kelas: ${esc(k.nama||'-')}`,`<table><thead><tr><th class="n">No</th><th>Nama</th><th>Deskripsi</th></tr></thead><tbody>${sw.map((s,i)=>`<tr><td class="n">${i+1}</td><td>${esc(s.nama)}</td><td><textarea class="cp" data-c="${s.id}" aria-label="Deskripsi ${esc(s.nama)}" placeholder="Belum ada nilai">${esc(teks[i])}</textarea><div class="hc">${esc(teks[i])}</div></td></tr>`).join('')}</tbody></table>`)}`;
  const kotak=$$('[data-c]'),baris_=t=>({...kunci_,siswa_id:t.dataset.c,teks:t.value.trim()}),simpan=r=>q(sb.from('capaian').upsert(r,{onConflict:'siswa_id,mapel_id,ta,semester'}));
