@@ -6,7 +6,8 @@
 <title>Administrasi Kelas PAI</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-512.png">
-<meta name="theme-color" content="#0b1f5c">
+<meta name="theme-color" content="#05060f">
+<script>try{document.documentElement.dataset.tema=localStorage.getItem('tema')||'gelap'}catch{}</script>
 <style>
 :root{--ink:#14213d;--mut:#667085;--pri:#0b1f5c;--line:#e4e7ec;--bad:#d92d20;--ok:#067647;--okbg:#ecfdf3;--bg:#f6f6f7}
 *{box-sizing:border-box}[hidden]{display:none!important}
@@ -123,13 +124,70 @@ td.tinggi,.ktk.tinggi{background:#dbeafe;color:#1e40af;font-weight:700}td.rendah
 .nama{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.gr .nama button{min-height:36px;padding:0 10px;background:#f2f4f7;color:var(--ink);font-weight:400;font-size:.8rem}.gr .nama button[aria-pressed=true]{background:#eef2ff;font-weight:700}
 .awas button{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:44px;background:none;color:var(--ink);font-weight:400;text-align:left;padding:4px 0;border-radius:0;border-bottom:1px solid var(--line)}.awas span:last-child{color:var(--bad);text-align:right;font-size:.85rem}.awas summary{min-height:44px;cursor:pointer;display:flex;align-items:center}
 textarea.cp{width:100%;min-width:220px;min-height:96px}.hc{display:none}@media print{textarea.cp{display:none}.hc{display:block}}
+
+/* tema kaca. Semua di dalam @media screen supaya hasil cetak tetap hitam di kertas putih */
+#bar{display:none}
+@media screen{
+:root{color-scheme:dark;--bg:#05060f;--ink:#fff;--mut:#b4b6c6;--pri:#74b9ff;--btn:#0a66d0;--line:rgba(255,255,255,.12);
+ --bad:#ff7a72;--ok:#4ade80;--okbg:rgba(48,209,88,.18);--kartu:linear-gradient(180deg,rgba(44,47,74,.72),rgba(24,26,46,.72));
+ --kaca:rgba(14,16,32,.74);--solid:#1c1e34;--isi:rgba(255,255,255,.08);--pil:rgba(10,132,255,.22);--bahaya:rgba(255,69,58,.18);
+ --w1:rgba(10,132,255,.42);--w2:rgba(191,90,242,.36);--w3:rgba(255,55,95,.22);--w4:rgba(64,200,224,.22);
+ --tepi:inset 0 1px 0 rgba(255,255,255,.2),inset 0 0 0 1px rgba(255,255,255,.08),0 18px 40px -24px rgba(0,0,0,.6)}
+:root[data-tema=terang]{color-scheme:light;--bg:#e8ecfb;--ink:#0b0c14;--mut:#4b4f66;--pri:#0957b5;--line:rgba(18,20,40,.12);
+ --bad:#c4261f;--ok:#0b6b2e;--okbg:rgba(52,199,89,.2);--kartu:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.62));
+ --kaca:rgba(255,255,255,.72);--solid:#fff;--isi:rgba(118,122,150,.13);--pil:rgba(10,132,255,.14);--bahaya:rgba(255,59,48,.13);
+ --w1:rgba(120,180,255,.95);--w2:rgba(200,170,255,.9);--w3:rgba(255,190,170,.8);--w4:rgba(160,235,220,.8);
+ --tepi:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.6),0 18px 40px -24px rgba(70,80,150,.4)}
+body{font-family:BlinkMacSystemFont,system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(55% 45% at 12% 8%,var(--w1),transparent 70%),radial-gradient(50% 45% at 92% 12%,var(--w2),transparent 70%),radial-gradient(55% 50% at 85% 95%,var(--w3),transparent 70%),radial-gradient(50% 45% at 8% 92%,var(--w4),transparent 70%),var(--bg)}
+h1,h2{letter-spacing:-.015em}
+/* shortcut: kartu tanpa backdrop-filter supaya gulir tetap lancar di tablet; blur hanya di menu, bar, dan dialog */
+.card,.pintas button{background:var(--kartu);border:0;box-shadow:var(--tepi);border-radius:16px}
+.pop,.card[style*="position:fixed"],dialog.card{background:var(--solid)}
+.card[style*="position:fixed"]{box-shadow:var(--tepi),0 26px 60px -12px rgba(0,0,0,.6)!important}
+dialog.modal{border:0;border-radius:24px}
+#nav,#bar{background:var(--kaca);backdrop-filter:blur(26px) saturate(1.6);-webkit-backdrop-filter:blur(26px) saturate(1.6)}
+#bar{display:flex;gap:10px;align-items:center;position:sticky;top:0;z-index:5;padding:6px 16px;border-bottom:1px solid var(--line)}
+#bar span{color:var(--mut);font-size:.85rem}#bar b{margin-right:auto;font-size:1rem}
+#kol{flex:1;min-width:0;display:flex;flex-direction:column}
+.merek{display:none}
+input,select,textarea{background:var(--isi);border-color:var(--line)}
+option{background:var(--solid);color:var(--ink)}
+button{background:var(--btn);border-radius:11px}
+button.sec,.badge{background:var(--pil);color:var(--pri)}
+button.dng{background:var(--bahaya);color:var(--bad)}
+.badge.ok{background:var(--okbg);color:var(--ok)}
+#nav .pop button{background:var(--isi);color:var(--ink)}
+#nav [aria-current=page],#nav details[data-aktif]>summary,#nav details[open]>summary,#nav .pop button[aria-current=page]{background:var(--pil);color:var(--pri)}
+.pintas button{color:var(--ink)}
+.stat .card:nth-child(1) .big{color:var(--pri)}.stat .card:nth-child(2) .big{color:#bf5af2}.stat .card:nth-child(3) .big{color:#ff8a00}
+.big,.jam{letter-spacing:-.03em}
+.wk{background:var(--isi)}.cal>.mg{background:var(--bahaya)}
+.seg input:checked+span,.bl button[aria-current]{background:var(--btn);border-color:var(--btn);color:#fff}
+.seg span,.empty{border-color:var(--line)}
+.gr .br[aria-pressed=true],.gr .nama button[aria-pressed=true]{background:var(--pil)}
+.gr .nama button{background:var(--isi)}
+.tr{background:var(--isi)}.tr u{border-color:var(--mut)}
+.gr svg text{fill:var(--ink)}.gr svg text[fill]{fill:var(--mut)}
+.gr line{stroke:var(--line)}.gr line[stroke-dasharray]{stroke:var(--mut)}
+#gulung{background:var(--solid)}
+#toast{background:var(--solid);color:var(--ink);box-shadow:var(--tepi)}#toast.bad{background:#b42318;color:#fff}
+/* lembar dokumen tetap seperti kertas */
+.paper{color-scheme:light;--ink:#14213d;--mut:#667085;--line:#e4e7ec;--isi:#fff;--solid:#fff;border-radius:6px}
+.paper .empty{color:var(--mut)}
+}
+@media screen and (min-width:900px){
+#nav{border-right-color:var(--line)}
+.merek{display:block;padding:4px 12px 12px;font-weight:700;font-size:1rem;flex:none}
+.kecil .merek{display:none}
+}
 </style>
 </head>
 <body>
 <div id="auth" hidden><form id="af" class="card"><h1>Administrasi Kelas PAI</h1><label class="f">Email<input name="email" type="email" required></label>
 <label class="f" style="margin-top:12px">Kata sandi<input name="password" type="password" minlength="6" required></label>
 <div class="row" style="margin-top:16px"><button>Masuk</button></div></form></div>
-<div id="app" hidden><nav id="nav" aria-label="Menu utama"></nav><button id="gulung" class="noprint" type="button"></button><main id="main"></main></div>
+<div id="app" hidden><nav id="nav" aria-label="Menu utama"></nav><button id="gulung" class="noprint" type="button"></button><div id="kol"><header id="bar" class="noprint"><span>Administrasi PAI ›</span><b id="judul">Home</b><button id="tema" class="sec" type="button"></button></header><main id="main"></main></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -201,8 +259,12 @@ const NAV=[['Kelas','orang',[['presensi','Presensi'],['siswa','Siswa'],['kelas',
  ['Penilaian','nilai',[['nilai','Input Nilai'],['jenis','Jenis Penilaian'],['capaian','Deskripsi Capaian']]],
  ['Administrasi','berkas',[...SUB,['cetak','Laporan & PDF']]],
  ['Lainnya','lain',[['kalender','Kalender Pendidikan'],['sekolah','Pengaturan Sekolah'],['profil','Profil Guru'],['cadangan','Cadangan & Pulihkan'],['keluar','Keluar']]]];
-$('#nav').innerHTML=`<button data-v="dashboard">${ik('home')}Home</button>`+NAV.map(([l,i,a])=>`<details name="menu"><summary>${ik(i)}${l}</summary><div class="pop">${a.map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('')}</div></details>`).join('');
+$('#nav').innerHTML=`<div class="merek">Administrasi PAI</div><button data-v="dashboard">${ik('home')}Home</button>`+NAV.map(([l,i,a])=>`<details name="menu"><summary>${ik(i)}${l}</summary><div class="pop">${a.map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('')}</div></details>`).join('');
 const lebar=matchMedia('(min-width:900px)');
+function tema(t){document.documentElement.dataset.tema=t;$('#tema').textContent=t==='terang'?'Mode gelap':'Mode terang';
+ $('meta[name=theme-color]').content=t==='terang'?'#e8ecfb':'#05060f';try{localStorage.setItem('tema',t)}catch{}}
+$('#tema').onclick=()=>tema(document.documentElement.dataset.tema==='terang'?'gelap':'terang');
+tema(document.documentElement.dataset.tema||'gelap');
 function gulung(k){$('#app').classList.toggle('kecil',k);const b=$('#gulung');b.setAttribute('aria-label',k?'Tampilkan menu':'Sembunyikan menu');b.setAttribute('aria-expanded',!k);try{localStorage.setItem('gulung',k?'1':'')}catch{}}
 $('#gulung').innerHTML='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>';
 $('#gulung').onclick=()=>gulung(!$('#app').classList.contains('kecil'));
@@ -214,6 +276,7 @@ document.addEventListener('click',e=>{if(!lebar.matches&&!e.target.closest('#nav
 const V={dashboard:vDash,kelas:vKelas,siswa:vSiswa,jadwal:vJadwal,kalender:vKal,presensi:vPres,nilai:vNilai,jenis:vJenis,capaian:vCapaian,catatan:vCatatan,jurnal:vJurnal,cetak:vCetak,alat:vAlat,sekolah:vSekolah,cadangan:vCadangan,profil:vProfil,atp:vAtp,prota:vProta,promes:vPromes,kktp:vKktp,remedial:vRemedial,...Object.fromEntries(['rpm','rangkuman','lkpd','asesmen'].map(k=>[k,()=>vDok(k)]))};
 async function go(v){$$('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
  $$('#nav details').forEach(d=>{const a=!!$(`[data-v="${v}"]`,d);d.toggleAttribute('data-aktif',a);d.open=a&&lebar.matches});
+ const m=$(`#nav [data-v="${v}"]`);$('#judul').textContent=m?m.textContent:v;
  $('#main').innerHTML='<p>Memuat…</p>';try{await V[v]()}catch(e){console.error(e)}
  const r=$('#rid');if(r)r.onchange=()=>{st.rid=r.value;go(v)};window.scrollTo(0,0)}
 
