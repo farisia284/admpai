@@ -100,7 +100,7 @@ dialog::backdrop{background:rgba(20,33,61,.55);backdrop-filter:blur(3px)}
 .dok .info td:first-child{background:#e1f0f0;color:#0e6e6e;font-weight:700;width:22%}.dok tbody tr.bab td{background:#e1f0f0;color:#0e6e6e}
 .dok .sem{font-size:8pt}.dok .sem th,.dok .sem td{padding:1px 2px}.dok .sem td:nth-child(n+4){min-width:11px}
 .dok tbody tr td.on{background:#0e6e6e}.dok tbody tr td.uji{background:#c00000}.dok .pre{white-space:pre-wrap}.dok p{margin:0 0 3px}
-.dok .ttd{break-inside:avoid}.dok tr{break-inside:avoid}
+.dok .dn{font-size:8pt}.dok .dn th,.dok .dn td{padding:3px 2px}.dok .dn td:nth-child(n+3){min-width:22px}.dok .ttd{break-inside:avoid}.dok tr{break-inside:avoid}
 .dok.absen table{table-layout:auto;min-width:860px;font-size:7.5pt}.dok.absen th,.dok.absen td{padding:2px 1px}.dok.absen td:nth-child(2),.dok.absen td:nth-child(3){white-space:nowrap;width:1%;padding:2px 4px}.dok.absen td.dot{font-size:15pt;line-height:10px;font-weight:700;color:#000}.dok.absen tbody tr:nth-child(even) td{background:#e1f0f0}.dok .sub{text-align:center;font-weight:700;font-size:11pt}.dok .sem{font-size:8pt}
 @media print{.paper.b5 .tw{overflow:visible}.paper.dok.absen table{min-width:0;width:calc(100% - 2px);margin-left:1px}#main .mx td[data-p]{height:auto}.paper.b5:not(.dok) table{font-size:8pt}.paper.b5:not(.dok) th,.paper.b5:not(.dok) td{padding:2px 3px}.paper.b5:not(.dok) td:nth-child(2){white-space:nowrap}.paper.b5 .mx td,.paper.b5 .mx th{font-size:7pt;padding:1px}.paper.b5 .mx td:nth-child(2){white-space:normal}}
 @page b5{size:257mm 182mm;margin:8mm 9mm;@bottom-center{content:"Halaman " counter(page);font:8pt serif}}
@@ -1420,6 +1420,23 @@ function isiAbsen(rows,awal){
  const n=c.H+c.S+c.I+c.A;
  return{kotak:[...Array(30)].map((_,k)=>!sel[k]?'':sel[k].filter(v=>v!=='H').join('')||'.'),c,n,persen:n?Math.round(c.H/n*100):null};
 }
+// format cetak: T = ulangan harian, NT = penugasan, NR = nilai bab (bobot sama dengan nilai akhir)
+async function daftarNilai(sem){
+ const J=urutkan(await q(sb.from('jenis_nilai').select('*').eq('ta',TA).eq('semester',sem).order('urut')));
+ if(!J.length)return `<div class="paper">Belum ada penilaian semester ${sem} ${TA}.</div>`;
+ const m=rekap(await legerData()),sw=st.siswa.filter(s=>s.rombel_id===st.rid),k=kelasNo(),smt=sem==='Genap'?2:1;
+ const bab=Array.from({length:Math.max(5,...J.map(j=>noUH(j.nama)||noTugas(j.nama)))},(_,i)=>i+1),sas=J.filter(j=>kunci(j.nama)===1e6);
+ const lain=J.filter(j=>!noUH(j.nama)&&!noTugas(j.nama)&&!sas.includes(j)&&sw.some(s=>m[s.id]?.[j.id]!=null));
+ const td=v=>`<td class="n">${v==null?'':fmt(v)}</td>`,rata=(a,L)=>avg(L.map(j=>a[j.id]).filter(v=>v!=null));
+ const baris_=sw.map((s,i)=>{const a=m[s.id]||{},nr=bab.map(n=>{const uh=J.filter(j=>noUH(j.nama)===n),tg=J.filter(j=>noTugas(j.nama)===n);return[rata(a,uh),rata(a,tg),akhir(a,[...uh,...tg])]}),na=akhir(a,J);
+  return `<tr><td class="n">${i+1}</td><td>${esc(s.nama)}</td>${nr.map(x=>x.map(td).join('')).join('')}${td(avg(nr.map(x=>x[2]).filter(v=>v!=null)))}${td(rata(a,sas))}${td(na==null?null:Math.round(na))}</tr>`}).join('');
+ const kelas=k?ROM[k]+rn(st.rid).replace(/^\D*\d+/,''):rn(st.rid);
+ const info=[['Mata Pelajaran',MAPEL_PAI+' dan Budi Pekerti'],['Kelas / Semester',kelas+'/'+smt],['Tapel',TA]].map(([a,b])=>`<tr><td>${a}</td><td>: ${esc(b)}</td></tr>`).join('');
+ return lembar('',`<div class="tw"><table class="dn"><thead><tr><th rowspan="3">NO</th><th rowspan="3">NAMA</th><th colspan="${bab.length*3}">NILAI SUMATIF LINGKUP MATERI</th><th rowspan="3">RATA-<br>RATA<br>NILAI<br>SUMATIF<br>LINGKUP<br>MATERI</th><th rowspan="3">SUMATIF<br>AKHIR<br>${sem==='Genap'?'TAHUN<br>(SAT)':'SEMESTER<br>(SAS)'}</th><th rowspan="3">NILAI<br>RAPORT</th></tr>
+ <tr>${bab.map(n=>`<th colspan="3">${k}.${smt}.${n}</th>`).join('')}</tr><tr>${bab.map(()=>'<th>T</th><th>NT</th><th>NR</th>').join('')}</tr></thead><tbody>${baris_}</tbody></table></div>
+ ${lain.length?`<p>Nilai raport juga memuat: ${esc(lain.map(j=>j.nama).join(', '))}.</p>`:''}${ttd(new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'}))}`,
+  `<div class="lari">Daftar Nilai PAI BP Kelas ${esc(kelas)} — ${esc(st.profil.sekolah||'')}</div>${judul('DAFTAR NILAI','KURIKULUM MERDEKA')}<table class="info">${info}</table>`);
+}
 async function bukuAbsen(sem){
  const genap=sem==='Genap',y=+TA.split('/')[genap?1:0],awal=genap?0:6,p=st.profil;
  const sw=st.siswa.filter(s=>s.rombel_id===st.rid),ids=sw.map(s=>s.id),nm=rn(st.rid),k=ROM[+nm]||nm;
@@ -1445,11 +1462,9 @@ async function vCetak(){
  <label class="f">Bulan<input type="month" id="bn" value="${st.bln}"></label><button id="pr">Cetak / simpan PDF</button><button class="sec" id="el">Edit</button><button class="dng" id="hl">Hapus Semua</button></div></div><div id="kertas"></div>`;
  const draw=async()=>{await loadSiswa();const k=st.rombel.find(r=>r.id===st.rid)||{},d=st.dk=$('#dk').value,sem=semBln();
   if(d==='buku'){$('#kertas').innerHTML=await bukuAbsen(sem);return}
+  if(d==='leger'){$('#kertas').innerHTML=await daftarNilai(sem);return}
   let isi,judul;
   if(d==='rekap'){judul='Rekap Presensi — '+bulan(st.bln);isi=await rekapHTML()}
-  else if(d==='leger'){judul=`Daftar Nilai — ${MAPEL_PAI} — Semester ${sem} ${TA}`;
-   const J=urutkan(await q(sb.from('jenis_nilai').select('*').eq('ta',TA).eq('semester',sem).order('urut')));
-   isi=J.length?legerHTML(await legerData(),J):`<p>Belum ada penilaian semester ${sem} ${TA}.</p>`}
   else{judul='Jurnal Harian — '+bulan(st.bln);const[a,z]=range(st.bln);const r=await q(sb.from('jurnal').select('*').eq('rombel_id',st.rid).gte('tanggal',a).lt('tanggal',z).order('tanggal'));
    isi=`<table><thead><tr><th>Tanggal</th><th>Jam</th><th>Materi</th><th>TP</th><th>Kendala</th><th>Refleksi</th></tr></thead><tbody>${r.map(x=>`<tr><td>${esc(x.tanggal)}</td><td>${esc(x.jam)}</td><td>${esc(x.materi)}</td><td>${esc(x.tp)}</td><td>${esc(x.kendala)}</td><td>${esc(x.refleksi)}</td></tr>`).join('')}</tbody></table>`}
   $('#kertas').innerHTML=kertas(judul,`Kelas: ${esc(k.nama||'-')} ${esc(k.tahun_ajaran||'')}`,isi)};
