@@ -311,6 +311,7 @@ textarea.cp{min-width:0}
 </style>
 </head>
 <body>
+<div id="awal" class="muat" role="status"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.800 9.800z"/></svg>Memuat…</div>
 <div id="auth" hidden><form id="af" class="card"><h1 class="logo"><img src="login.webp" alt="SAHABA, Sistem Asisten Harian Berbasis Agama" width="1200" height="490"></h1><label class="f">Email<input name="email" type="email" required></label>
 <div class="f" style="margin-top:12px"><label for="sandi">Kata sandi</label><span class="sandi"><input id="sandi" name="password" type="password" minlength="6" autocomplete="current-password" required><button type="button" id="mata" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/><path class="coret" d="M4 4l16 16"/></svg></button></span></div>
 <p id="galat" role="alert"></p>
@@ -320,7 +321,7 @@ textarea.cp{min-width:0}
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" async></script>
 <script>
 const CFG={url:'https://uksmsaepdfvqsswhmpcs.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVrc21zYWVwZGZ2cXNzd2htcGNzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczODczNTIsImV4cCI6MjExMjk2MzM1Mn0.5P64cKxwgKxO9AR68HMDE1o98tX8ejFzeN3qGaba60A'};
 let TA='2026/2027';const MAPEL_PAI='Pendidikan Agama Islam';
@@ -360,16 +361,20 @@ function tanya(pesan,o={}){return new Promise(beres=>{
  d.onclose=()=>selesai(isian?null:false);
  document.body.append(d);d.showModal();(i||(hapus&&batal)||d.querySelector('.ya')).focus();if(i)i.select()})}
 const toast=(m,bad)=>{const t=$('#toast');t.textContent=m;t.className='show'+(bad?' bad':'');clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',3500)};
-// sesi tidak disimpan di perangkat: halaman ditutup / dipaksa berhenti / dimuat ulang = harus masuk lagi
-try{localStorage.removeItem('sb-'+new URL(CFG.url).hostname.split('.')[0]+'-auth-token')}catch{}
-const sb=supabase.createClient(CFG.url,CFG.key,{auth:{persistSession:false}});
+// sesi hanya bertahan saat refresh. Dibuka ulang / dipulihkan setelah ditutup = harus masuk lagi
+try{if(performance.getEntriesByType('navigation')[0]?.type!=='reload')sessionStorage.clear();
+ localStorage.removeItem('sb-'+new URL(CFG.url).hostname.split('.')[0]+'-auth-token')}catch{}
+const sb=supabase.createClient(CFG.url,CFG.key,{auth:{storage:sessionStorage}});
+// tempat terakhir, dipakai lagi setelah refresh
+const INGAT=['rid','filterKelas','filterJadwal','cari','urut','bln','tgl','kls','sem','dokId','dk','g'];
+addEventListener('pagehide',()=>{if(st.uid&&halaman)try{sessionStorage.setItem('posisi',JSON.stringify({uid:st.uid,v:halaman,y:scrollY,st:Object.fromEntries(INGAT.map(k=>[k,st[k]]))}))}catch{}});
 const q=async p=>{const r=await p;if(r.error){toast(r.error.message,1);throw r.error}return r.data};
 const all=async mk=>{let o=[],i=0;for(;;){const d=await q(mk().range(i,i+999));o=o.concat(d);if(d.length<1000)return o;i+=1000}};
 
 document.addEventListener('click',e=>{const i=e.target.closest('input[type=date],input[type=month]');if(i&&i.showPicker)try{i.showPicker()}catch{}});
 
 /* auth */
-sb.auth.onAuthStateChange((_e,s)=>{if(!s){st.uid=null;halaman='';baruMasuk=false;$('#main').innerHTML='';$('#app').hidden=true;$('#auth').hidden=false;$('#af').reset();$('#sandi').type='password';$('#mata').setAttribute('aria-pressed','false');$('#mata').setAttribute('aria-label','Tampilkan kata sandi');awalLogin();return}
+sb.auth.onAuthStateChange((_e,s)=>{if(!s){$('#awal').hidden=true;sessionStorage.removeItem('posisi');st.uid=null;halaman='';baruMasuk=false;$('#main').innerHTML='';$('#app').hidden=true;$('#auth').hidden=false;$('#af').reset();$('#sandi').type='password';$('#mata').setAttribute('aria-pressed','false');$('#mata').setAttribute('aria-label','Tampilkan kata sandi');awalLogin();return}
  if(s.user.id!==st.uid){st.uid=s.user.id;setTimeout(boot)}});
 $('#mata').onclick=()=>{const i=$('#sandi'),lihat=i.type==='password';i.type=lihat?'text':'password';const b=$('#mata');b.setAttribute('aria-pressed',lihat);b.setAttribute('aria-label',lihat?'Sembunyikan kata sandi':'Tampilkan kata sandi')};
 let baruMasuk=false;
@@ -385,15 +390,25 @@ $('#af').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),b=
  if(!diam.matches)$('#af').animate({transform:['none','translateX(-10px)','translateX(9px)','translateX(-6px)','translateX(3px)','none']},400)};
 
 async function boot(){
+ // data diambil bersamaan dengan animasi masuk, supaya tidak ada jeda kosong
+ const data=muatAwal();data.catch(()=>{});
  if(baruMasuk&&!diam.matches){$('#masuk').textContent='✓ Berhasil';
-  await new Promise(r=>setTimeout(r,350));
-  await $('#af').animate({opacity:[1,0],transform:['none','scale(1.08)']},{duration:250,easing:'ease-in'}).finished}
- baruMasuk=false;$('#auth').hidden=true;$('#app').hidden=false;
+  await $('#af').animate({opacity:[1,0],transform:['none','scale(1.08)']},{duration:250,delay:150,easing:'ease-in',fill:'forwards'}).finished}
+ baruMasuk=false;$('#awal').hidden=true;$('#auth').hidden=true;$('#af').getAnimations().forEach(a=>a.cancel());$('#app').hidden=false;$('#main').innerHTML=MUAT;
  if(!diam.matches)$('#nav').animate({opacity:[0,1],transform:[lebar.matches?'translateX(-28px)':'translateY(100%)','none']},{duration:500,easing:LEMBUT});
- let p=await q(sb.from('profil').select('*').maybeSingle());if(!p)p=await q(sb.from('profil').insert({user_id:st.uid}).select().single());st.profil=p;
- let m=await q(sb.from('mapel').select('*').eq('nama',MAPEL_PAI).maybeSingle());if(!m)m=await q(sb.from('mapel').insert({nama:MAPEL_PAI}).select().single());st.mapel=m;
- TA=p.tahun_ajaran||TA;await loadJenis();
- await loadKelas();go('dashboard');kirimAntre().catch(()=>{});syncLibur(true).catch(()=>{});
+ let lama;try{lama=JSON.parse(sessionStorage.getItem('posisi'))}catch{}
+ if(lama?.uid!==st.uid)lama=null;
+ if(lama)Object.assign(st,lama.st);
+ try{await data}catch(e){console.error(e);$('#main').innerHTML='<div class="empty">Gagal memuat. Periksa internet, lalu muat ulang halaman.</div>';return}
+ await go(V[lama?.v]?lama.v:'dashboard');if(lama)scrollTo(0,lama.y);
+ kirimAntre().catch(()=>{});syncLibur(true).catch(()=>{});
+}
+async function muatAwal(){
+ const[p,m]=await Promise.all([
+  q(sb.from('profil').select('*').maybeSingle()).then(p=>p||q(sb.from('profil').insert({user_id:st.uid}).select().single())),
+  q(sb.from('mapel').select('*').eq('nama',MAPEL_PAI).maybeSingle()).then(m=>m||q(sb.from('mapel').insert({nama:MAPEL_PAI}).select().single()))]);
+ st.profil=p;st.mapel=m;TA=p.tahun_ajaran||TA;
+ await Promise.all([loadJenis(),loadKelas()]);
 }
 const taBaru=(t,n=1)=>t.split('/').map(y=>+y+n).join('/');
 // jenis penilaian (dan nilainya) milik satu periode; periode baru menyalin susunan periode lain
@@ -497,10 +512,10 @@ const MUAT='<div class="muat" role="status"><svg viewBox="0 0 24 24" aria-hidden
 async function go(v){$$('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
  $$('#nav details').forEach(d=>{const a=!!$(`[data-v="${v}"]`,d);d.toggleAttribute('data-aktif',a);if(lebar.matches)d.open=a;else tutup(d)});
  const m=$(`#nav [data-v="${v}"]`);$('#judul').textContent=m?m.textContent:v;
- const pindah=v!==halaman;halaman=v;
- const G=pindah?angkatKaca():[];if(pindah){geserGumpal(true);geserLampu(v);const j=$('#judul');j.style.animation='none';j.offsetWidth;j.style.animation=''}
+ const pertama=!halaman,pindah=v!==halaman;halaman=v;
+ const G=pindah&&!pertama?angkatKaca():[];if(pindah){geserGumpal(true);geserLampu(v);const j=$('#judul');j.style.animation='none';j.offsetWidth;j.style.animation=''}
  $('.aku b').textContent=st.profil.nama||'Guru';
- $('#main').classList.remove('cetak-ulangan');$('#main').innerHTML=MUAT;try{await V[v]()}catch(e){console.error(e);if($('#main .muat'))$('#main').innerHTML='<div class="empty">Gagal memuat. Periksa internet, lalu ketuk menu lagi.</div>'}
+ $('#main').classList.remove('cetak-ulangan');if(!$('#main>.muat:only-child'))$('#main').innerHTML=MUAT;try{await V[v]()}catch(e){console.error(e);if($('#main .muat'))$('#main').innerHTML='<div class="empty">Gagal memuat. Periksa internet, lalu ketuk menu lagi.</div>'}
  if(pindah){window.scrollTo(0,0);labuhkanKaca(G);hitung()}
  const r=$('#rid');if(r)r.onchange=()=>{st.rid=r.value;go(v)};if(!pindah)window.scrollTo(0,0)}
 
