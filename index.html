@@ -185,7 +185,7 @@ button.dng{background:var(--bahaya);color:var(--bad)}
 @media screen and (min-width:900px){
 #nav{border-right-color:var(--line)}
 .merek{display:block;padding:4px 12px 12px;font-weight:700;font-size:1rem;flex:none}
-.kecil .merek{display:none}
+
 }
 
 /* gerak dan susunan kaca */
@@ -275,7 +275,7 @@ dialog.tanya::backdrop{background:rgba(5,7,20,.5);backdrop-filter:blur(6px);anim
 /* merek SAHABA */
 .logo{text-align:center;margin-bottom:16px}.logo img{display:block;margin:0 auto 8px}.logo h1{margin:0;letter-spacing:.04em}.logo p{margin:0;color:var(--mut);font-size:.82rem}
 .buatan{text-align:center;color:var(--mut);font-size:.78rem;margin:12px 0 0}
-@media screen and (min-width:900px){.merek{display:flex;gap:10px;align-items:center}.merek small{display:block;white-space:nowrap;font-size:.66rem;font-weight:400;color:var(--mut)}.kecil .merek{display:none}}
+@media screen and (min-width:900px){.merek{display:flex;gap:10px;align-items:center}.merek small{display:block;white-space:nowrap;font-size:.66rem;font-weight:400;color:var(--mut)}.kecil .merek{justify-content:center;padding:4px 0 12px}.kecil .merek div{display:none}}
 /* memuat: bulan sabit berputar. fixed + z-index supaya di atas kartu kaca saat pindah menu */
 @media screen{
 .muat{position:fixed;left:50%;top:50%;translate:-50% -50%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;font-weight:600;animation:ar .2s .12s both}
