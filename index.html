@@ -471,24 +471,29 @@ $('#af').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target),b=
 
 /* AuroraSplash: progres mengikuti tahap muat yang benar-benar selesai, tanpa durasi minimum */
 function majuSplash(p){const g=$('#awal .garis');if(!g)return;g.style.setProperty('--p',p/100);g.setAttribute('aria-valuenow',p)}
+// splash sebagai transisi masuk dan keluar; TAMPIL = lama minimum supaya logo orbit sempat terlihat
+const TAMPIL=1200,tunggu=ms=>new Promise(r=>setTimeout(r,diam.matches?0:ms));
+function bukaSplash(pesan){const a=$('#awal');a.getAnimations().forEach(x=>x.cancel());delete a.dataset.tutup;
+ $('.stat-muat',a).textContent=pesan;majuSplash(0);a.hidden=false;if(!diam.matches)a.animate({opacity:[0,1]},{duration:250,easing:'ease-out'})}
 function tutupSplash(){const a=$('#awal');if(a.hidden||a.dataset.tutup)return;
  const habis=()=>{a.hidden=true;delete a.dataset.tutup;majuSplash(0)};
  if(diam.matches)return habis();a.dataset.tutup=1;a.animate({opacity:[1,0]},{duration:320,easing:'ease-out'}).onfinish=habis}
 async function boot(){
  // data diambil bersamaan dengan animasi masuk, supaya tidak ada jeda kosong
- const segar=!baruMasuk;if(segar)majuSplash(20);
+ const masuk=baruMasuk,mulai=Date.now();baruMasuk=false;
+ if(masuk)bukaSplash('Menyiapkan ruang administrasi Anda...');
+ majuSplash(20);
  const data=muatAwal();data.catch(()=>{});
- if(baruMasuk&&!diam.matches){$('#masuk').removeAttribute('aria-busy');$('#masuk').textContent='✓ Berhasil';
-  await $('#af').animate({opacity:[1,0],transform:['none','scale(1.08)']},{duration:250,delay:150,easing:'ease-in',fill:'forwards'}).finished}
- baruMasuk=false;$('#auth').hidden=true;$('#af').getAnimations().forEach(a=>a.cancel());$('#app').hidden=false;$('#main').innerHTML=skel('dashboard');
- if(!diam.matches)$('#nav').animate({opacity:[0,1],transform:[lebar.matches?'translateX(-28px)':'translateY(100%)','none']},{duration:500,easing:LEMBUT});
+ if(masuk)await tunggu(250); // tunggu splash menutup layar login
+ $('#auth').hidden=true;$('#app').hidden=false;$('#main').innerHTML=skel('dashboard');
  let lama;try{lama=JSON.parse(sessionStorage.getItem('posisi'))}catch{}
  if(lama?.uid!==st.uid)lama=null;
  if(lama)Object.assign(st,lama.st);
  try{await data}catch(e){console.error(e);tutupSplash();gagalMuat(boot);return}
  majuSplash(80);
  await go(V[lama?.v]?lama.v:'dashboard');if(lama)scrollTo(0,lama.y);
- majuSplash(100);tutupSplash();
+ majuSplash(100);if(masuk)await tunggu(TAMPIL-(Date.now()-mulai));tutupSplash();
+ if(!diam.matches)$('#nav').animate({opacity:[0,1],transform:[lebar.matches?'translateX(-28px)':'translateY(100%)','none']},{duration:500,easing:LEMBUT});
  kirimAntre().catch(()=>{});syncLibur(true).catch(()=>{});
 }
 async function muatAwal(){
@@ -570,7 +575,9 @@ $('#gulung').onclick=()=>{const n=$('#nav'),lama=n.offsetWidth;gulung(!$('#app')
 gulung((()=>{try{return!!localStorage.getItem('gulung')}catch{return false}})());
 $('#nav').addEventListener('click',e=>{const m=e.target.closest('summary');if(m&&lebar.matches&&$('#app').classList.contains('kecil')){e.preventDefault();gulung(false);m.parentNode.open=true}});
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;go(b.dataset.v)};
-$('#keluar').onclick=async()=>{if(await tanya('Keluar dari aplikasi?'))sb.auth.signOut()};
+$('#keluar').onclick=async()=>{if(!await tanya('Keluar dari aplikasi?'))return;
+ bukaSplash('Menutup ruang administrasi...');majuSplash(100);await tunggu(TAMPIL);
+ const{error}=await sb.auth.signOut();if(error){tutupSplash();toast('Belum bisa keluar. Periksa internet.',1)}};
 const gerakPop=(d,buka)=>{const p=$('.pop',d),penuh=p.offsetHeight+'px';
  const k=lebar.matches?[{height:'0px',opacity:0,overflow:'hidden',paddingTop:0,paddingBottom:0},{height:penuh,opacity:1,overflow:'hidden'}]:[{transform:'translateY(40px)',opacity:0},{transform:'none',opacity:1}];
  return p.animate(buka?k:k.reverse(),{duration:buka?420:280,easing:buka?'cubic-bezier(.22,1,.36,1)':'cubic-bezier(.4,0,.2,1)',fill:buka?'none':'forwards'})};
