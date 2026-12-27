@@ -446,7 +446,7 @@ try{if(performance.getEntriesByType('navigation')[0]?.type!=='reload')sessionSto
  localStorage.removeItem('sb-'+new URL(CFG.url).hostname.split('.')[0]+'-auth-token')}catch{}
 const sb=supabase.createClient(CFG.url,CFG.key,{auth:{storage:sessionStorage},global:{fetch:kirim}});
 // tempat terakhir, dipakai lagi setelah refresh
-const INGAT=['rid','filterKelas','filterJadwal','cari','urut','bln','tgl','kls','sem','dokId','dk','g'];
+const INGAT=['rid','filterKelas','filterJadwal','cari','urut','bln','tgl','kls','sem','dokId','dk','g','surat'];
 addEventListener('pagehide',()=>{if(st.uid&&halaman)try{sessionStorage.setItem('posisi',JSON.stringify({uid:st.uid,v:halaman,y:scrollY,st:Object.fromEntries(INGAT.map(k=>[k,st[k]]))}))}catch{}});
 const q=async p=>{const r=await p;if(r.error){toast(putus(r.error)?'Koneksi terputus. Periksa internet, lalu coba lagi.':'Gagal: '+r.error.message,1);throw r.error}return r.data};
 const all=async mk=>{let o=[],i=0;for(;;){const d=await q(mk().range(i,i+999));o=o.concat(d);if(d.length<1000)return o;i+=1000}};
@@ -540,9 +540,9 @@ const IK={home:'M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6',orang:'M9 11a4 4 0 1
 const ik=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${IK[n]}"/></svg>`;
 const SUB=[['atp','ATP'],['prota','Prota'],['promes','Promes'],['kktp','KKTP'],['rpm','RPM'],['rangkuman','Rangkuman Materi'],['lkpd','LKPD'],['asesmen','Asesmen / Soal'],['remedial','Remedial & Pengayaan']];
 const NAV=[['Kelas','orang',[['presensi','Presensi'],['siswa','Siswa'],['kelas','Daftar Kelas'],['jurnal','Jurnal Harian'],['catatan','Catatan Siswa'],['jadwal','Jadwal Pelajaran'],['alat','Alat Kelas']]],
- ['Penilaian','nilai',[['nilai','Input Nilai'],['jenis','Jenis Penilaian'],['capaian','Deskripsi Capaian']]],
+ ['Penilaian','nilai',[['nilai','Input Nilai'],['jenis','Jenis Penilaian'],['capaian','Deskripsi Capaian'],['hafalan','Hafalan Surat Pendek']]],
  ['Administrasi','berkas',[...SUB,['cetak','Laporan & PDF']]],
- ['Lainnya','lain',[['kalender','Kalender Pendidikan'],['sekolah','Pengaturan Sekolah'],['cadangan','Cadangan & Pulihkan']]]];
+ ['Lainnya','lain',[['adzan','Petugas Adzan & Iqomah'],['kebersihan','Kebersihan Musolla'],['kalender','Kalender Pendidikan'],['sekolah','Pengaturan Sekolah'],['cadangan','Cadangan & Pulihkan']]]];
 $('#nav').innerHTML=`<div class="merek"><img src="icon-512.png" alt="" width="36" height="36"><div>SAHABA<small>oleh Salman Alfarisi, S.Pd.</small></div></div><button data-v="dashboard">${ik('home')}Home</button>`+NAV.map(([l,i,a])=>`<details name="menu"><summary>${ik(i)}${l}</summary><div class="pop">${a.map(([k,n])=>`<button data-v="${k}">${n}</button>`).join('')}</div></details>`).join('')+'<div class="aku"><span><b></b><small>Guru PAI</small></span><i></i></div>';
 const lebar=matchMedia('(min-width:900px)');
 function tema(t){document.documentElement.dataset.tema=t;$('#tampilan').value=t;
@@ -588,7 +588,7 @@ $('#nav').addEventListener('toggle',e=>{const d=e.target;if(!d.open||diam.matche
 $('#nav').addEventListener('click',e=>{const d=e.target.closest('summary')?.parentNode;if(d&&d.open&&!e.defaultPrevented){e.preventDefault();tutup(d)}});
 // di layar sempit, menu yang terbuka ditutup saat mengetuk di luar
 document.addEventListener('click',e=>{if(!lebar.matches&&!e.target.closest('#nav details'))$$('#nav details').forEach(tutup)});
-const V={dashboard:vDash,kelas:vKelas,siswa:vSiswa,jadwal:vJadwal,kalender:vKal,presensi:vPres,nilai:vNilai,jenis:vJenis,capaian:vCapaian,catatan:vCatatan,jurnal:vJurnal,cetak:vCetak,alat:vAlat,sekolah:vSekolah,cadangan:vCadangan,atp:vAtp,prota:vProta,promes:vPromes,kktp:vKktp,remedial:vRemedial,...Object.fromEntries(['rpm','rangkuman','lkpd','asesmen'].map(k=>[k,()=>vDok(k)]))};
+const V={dashboard:vDash,kelas:vKelas,siswa:vSiswa,jadwal:vJadwal,kalender:vKal,presensi:vPres,nilai:vNilai,jenis:vJenis,capaian:vCapaian,catatan:vCatatan,jurnal:vJurnal,cetak:vCetak,alat:vAlat,sekolah:vSekolah,cadangan:vCadangan,hafalan:vHafalan,adzan:()=>vPiket('adzan'),kebersihan:()=>vPiket('kebersihan'),atp:vAtp,prota:vProta,promes:vPromes,kktp:vKktp,remedial:vRemedial,...Object.fromEntries(['rpm','rangkuman','lkpd','asesmen'].map(k=>[k,()=>vDok(k)]))};
 /* SkeletonLoader: bentuknya mengikuti isi halaman */
 const skBaris=(n=6)=>`<div class="sk sk-baris" role="status" aria-label="Memuat data">${'<span><i></i><i></i><i></i></span>'.repeat(n)}</div>`;
 const bentuk=(h,n=1)=>`<b style="height:${h}px;width:${n*100}%"></b>`;
@@ -597,7 +597,7 @@ function skel(v){const k=x=>`<div class="kartu">${x}</div>`,isi={
  kisi:bentuk(30,.4)+`<div class="kisi">${k(bentuk(22,.4)+bentuk(14,.8)+bentuk(40)).repeat(6)}</div>`,
  tabel:k(bentuk(44))+k(bentuk(20,.35)+skBaris(7)),
  daftar:bentuk(30,.45)+k(bentuk(18,.5)+bentuk(14)+bentuk(14,.7)).repeat(3)};
- return `<div class="sk" role="status" aria-label="Memuat halaman">${isi[v==='dashboard'?v:['kelas','jadwal','jenis','alat'].includes(v)?'kisi':['siswa','presensi','nilai','cetak','capaian'].includes(v)?'tabel':'daftar']}</div>`}
+ return `<div class="sk" role="status" aria-label="Memuat halaman">${isi[v==='dashboard'?v:['kelas','jadwal','jenis','alat'].includes(v)?'kisi':['siswa','presensi','nilai','cetak','capaian','hafalan'].includes(v)?'tabel':'daftar']}</div>`}
 /* ErrorFeedback */
 function gagalMuat(ulang){$('#main').innerHTML='<div class="card" role="alert" style="text-align:center"><h2>⚠ Data gagal dimuat</h2><p style="color:var(--mut)">Periksa internet, lalu coba lagi. Data Anda tidak berubah.</p><button id="ulang">Coba lagi</button></div>';$('#ulang').onclick=ulang}
 async function go(v){$$('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));
@@ -799,7 +799,10 @@ async function formNaik(r){
    tuj=ada[0]?.id||(await q(sb.from('rombel').insert({nama:n,tahun_ajaran:ta}).select().single())).id}
   const sudah=new Set((await q(sb.from('siswa').select('nama,nisn').eq('rombel_id',tuj))).map(x=>x.nama+'|'+(x.nisn||'')));
   const salin=sw.filter(x=>ids.includes(x.id)&&!sudah.has(x.nama+'|'+(x.nisn||''))).map(({nama,nisn,jk,kontak})=>({nama,nisn,jk,kontak,rombel_id:tuj}));
-  if(salin.length)await q(sb.from('siswa').insert(salin));
+  if(salin.length){const baru=await q(sb.from('siswa').insert(salin).select('id,nama,nisn')),kunci_=x=>x.nama+'|'+(x.nisn||'');
+   const ke=Object.fromEntries(baru.map(x=>[kunci_(x),x.id])),dari=Object.fromEntries(sw.filter(x=>ke[kunci_(x)]).map(x=>[x.id,ke[kunci_(x)]]));
+   const h=await q(sb.from('hafalan').select('siswa_id,surat,status,tanggal').in('siswa_id',Object.keys(dari)));
+   if(h.length)await q(sb.from('hafalan').insert(h.map(x=>({...x,siswa_id:dari[x.siswa_id]}))))}
   d.remove();toast(`${salin.length} siswa disalin ke kelas baru`);go('kelas')};
 }
 function importSiswa(){
@@ -1669,6 +1672,50 @@ async function vCapaian(){
  $('#pr').onclick=()=>window.print();
 }
 
+/* hafalan surat pendek: Al-Fatihah dan Ad-Duha sampai An-Nas */
+const SURAT=[[1,'Al-Fatihah'],...['An-Nas','Al-Falaq','Al-Ikhlas','Al-Lahab','An-Nasr','Al-Kafirun','Al-Kausar','Al-Ma’un','Quraisy','Al-Fil','Al-Humazah','Al-‘Asr','At-Takasur','Al-Qari‘ah','Al-‘Adiyat','Az-Zalzalah','Al-Bayyinah','Al-Qadr','Al-‘Alaq','At-Tin','Asy-Syarh','Ad-Duha'].map((n,i)=>[114-i,n])];
+async function vHafalan(){
+ if(needKelas())return;await loadSiswa();
+ const sw=st.siswa.filter(s=>s.rombel_id===st.rid),ids=sw.map(s=>s.id),no=SURAT.some(x=>x[0]===+st.surat)?+st.surat:1;
+ const data=ids.length?await all(()=>sb.from('hafalan').select('siswa_id,surat,status').in('siswa_id',ids).order('id')):[];
+ const m={};data.forEach(x=>(m[x.siswa_id]??={})[x.surat]=x.status);
+ const lancar=id=>SURAT.filter(([n])=>m[id]?.[n]==='L');
+ $('#main').innerHTML=`<div class="head noprint"><h1>Hafalan Surat Pendek</h1><div class="acts"><button class="sec" id="cetak">Cetak Rekap</button></div></div>
+ <div class="card noprint"><div class="row" style="margin:0">${rsel()}<label class="f">Surat<select id="surat">${SURAT.map(([n,t])=>`<option value="${n}"${n===no?' selected':''}>${n}. ${t}</option>`).join('')}</select></label></div></div>
+ <div class="card noprint"><p style="margin:0 0 8px;color:var(--mut);font-size:.85rem">B = belum, P = proses, L = lancar. Langsung tersimpan saat diketuk.</p><div class="tw" id="daftar">${sw.length?`<table><thead><tr><th class="n">No</th><th>Nama siswa</th><th>Status</th></tr></thead><tbody>${sw.map((s,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(s.nama)}</b> <small style="color:var(--mut)" data-jml="${s.id}"></small></td><td><div class="seg" role="radiogroup" aria-label="Hafalan ${esc(s.nama)}">${[['','B','Belum'],['P','P','Proses'],['L','L','Lancar']].map(([k,h,l])=>`<label><input type="radio" name="h${s.id}" data-s="${s.id}" value="${k}" aria-label="${l}"${(m[s.id]?.[no]||'')===k?' checked':''}><span title="${l}">${h}</span></label>`).join('')}</div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada siswa di kelas ini.</div>'}</div></div>
+ <div id="rekapH"></div>`;
+ const rekap=()=>{sw.forEach(s=>$(`[data-jml="${s.id}"]`).textContent=`${lancar(s.id).length}/${SURAT.length} lancar`);
+  $('#rekapH').innerHTML=kertas('Rekap Hafalan Surat Pendek',`Kelas: ${esc(rn(st.rid))} · Tahun pelajaran ${esc(TA)}`,`<table><thead><tr><th class="n">No</th><th>Nama</th><th class="n">Lancar</th><th>Surat yang sudah lancar</th></tr></thead><tbody>${sw.map((s,i)=>`<tr><td class="n">${i+1}</td><td>${esc(s.nama)}</td><td class="n">${lancar(s.id).length}</td><td>${lancar(s.id).map(x=>x[1]).join(', ')||'-'}</td></tr>`).join('')}</tbody></table>`)};
+ rekap();
+ $('#surat').onchange=e=>{st.surat=+e.target.value;go('hafalan')};
+ $('#cetak').onclick=()=>window.print();
+ $('#daftar').onchange=async e=>{const id=e.target.dataset.s,status=e.target.value;
+  try{await q(status?sb.from('hafalan').upsert({siswa_id:id,surat:no,status,tanggal:ymd(new Date())},{onConflict:'siswa_id,surat'}):sb.from('hafalan').delete().match({siswa_id:id,surat:no}))}catch{return go('hafalan')}
+  (m[id]??={})[no]=status;rekap();toast('Hafalan tersimpan')};
+}
+
+/* petugas adzan & iqomah, dan kebersihan musolla: satu tabel piket */
+const PIKET={adzan:['Petugas Adzan & Iqomah',[['adzan','Adzan'],['iqomah','Iqomah']]],kebersihan:['Jadwal Kebersihan Musolla',[['kebersihan','Petugas kebersihan']]]};
+async function vPiket(v){
+ const[judul_,peran]=PIKET[v];await loadSiswa();
+ const data=await all(()=>sb.from('piket').select('id,jenis,hari,siswa_id').in('jenis',peran.map(x=>x[0])).order('id'));
+ const siswa=Object.fromEntries(st.siswa.map(s=>[s.id,s])),isi=(j,h)=>data.filter(x=>x.jenis===j&&x.hari===h&&siswa[x.siswa_id]);
+ const nama=x=>`${siswa[x.siswa_id].nama} (${rn(siswa[x.siswa_id].rombel_id)})`;
+ $('#main').innerHTML=`<div class="head noprint"><h1>${judul_}</h1><div class="acts"><button class="sec" id="cetak">Cetak</button></div></div>
+ <div class="grid noprint" style="margin-bottom:16px">${[1,2,3,4,5,6].map(h=>`<div class="card" style="margin:0"><h2>${HARI[h]}</h2>${peran.map(([j,l])=>`<div class="head" style="margin:8px 0 0;align-items:center"><b>${l}</b><button class="sec" data-tambah="${j}|${h}" aria-label="Tambah ${l} ${HARI[h]}">+ Tambah</button></div>${isi(j,h).map(x=>`<div class="item"><span>${esc(nama(x))}</span><button class="dng ico" data-buang="${x.id}" aria-label="Hapus ${esc(siswa[x.siswa_id].nama)}">${ik('hapus')}</button></div>`).join('')||'<div style="color:var(--mut);font-size:.85rem;padding:6px 0">Belum ada petugas.</div>'}`).join('')}</div>`).join('')}</div>
+ ${kertas(judul_,`Tahun pelajaran ${esc(TA)}`,`<table><thead><tr><th>Hari</th>${peran.map(x=>`<th>${x[1]}</th>`).join('')}</tr></thead><tbody>${[1,2,3,4,5,6].map(h=>`<tr><td>${HARI[h]}</td>${peran.map(([j])=>`<td>${isi(j,h).map(x=>esc(nama(x))).join('<br>')||'-'}</td>`).join('')}</tr>`).join('')}</tbody></table>`)}`;
+ $('#cetak').onclick=()=>window.print();
+ $$('[data-buang]').forEach(b=>b.onclick=async()=>{if(!await tanya('Hapus petugas ini dari jadwal?'))return;await q(sb.from('piket').delete().eq('id',b.dataset.buang));go(v)});
+ $$('[data-tambah]').forEach(b=>b.onclick=()=>{if(!st.siswa.length)return toast('Tambah siswa dulu',1);
+  const[j,h]=b.dataset.tambah.split('|'),sudah=new Set(isi(j,+h).map(x=>x.siswa_id));
+  modal(`${peran.find(x=>x[0]===j)[1]}, hari ${HARI[h]}`,baris(rsel())+'<div id="pilihSiswa" style="max-height:45vh;overflow:auto;margin-bottom:12px"></div>','Simpan',async()=>{
+   const rows=$$('#pilihSiswa input:checked').map(i=>({jenis:j,hari:+h,siswa_id:i.value}));
+   if(!rows.length){toast('Pilih minimal satu siswa',1);throw 0}
+   await q(sb.from('piket').upsert(rows,{onConflict:'jenis,hari,siswa_id'}));toast('Jadwal tersimpan');go(v)});
+  const kelas=$('dialog.modal #rid'),daftar=()=>$('#pilihSiswa').innerHTML=st.siswa.filter(s=>s.rombel_id===kelas.value&&!sudah.has(s.id)).map(s=>`<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" value="${s.id}" style="width:20px;min-height:20px">${esc(s.nama)}</label>`).join('')||'<div class="empty">Tidak ada siswa lain di kelas ini.</div>';
+  kelas.onchange=daftar;daftar()});
+}
+
 /* alat kelas */
 async function vAlat(){
  await loadSiswa();
@@ -1697,7 +1744,7 @@ async function vSekolah(){
 }
 
 /* cadangan & pulihkan */
-const TBL=['jenis_nilai','rombel','siswa','presensi','nilai','jurnal','jadwal','kalender','catatan','atp','adm_dok','capaian'];
+const TBL=['jenis_nilai','rombel','siswa','hafalan','piket','presensi','nilai','jurnal','jadwal','kalender','catatan','atp','adm_dok','capaian'];
 async function unduhCadangan(){const data={profil:st.profil};for(const t of TBL)data[t]=await all(()=>sb.from(t).select('*'));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({versi:1,data})],{type:'application/json'}));a.download='cadangan-'+ymd(new Date())+'.json';a.click();
  try{localStorage.setItem('cadang',ymd(new Date()))}catch{}}
