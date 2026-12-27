@@ -292,7 +292,14 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ymd=d=>d.toLocaleDateString('sv-SE'),fmt=n=>n==null?'-':String(Math.round(n*10)/10).replace('.',',');
 const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
-const akhir=(av,w)=>{let s=0,t=0;for(const j in w)if(av[j]!=null){s+=av[j]*w[j];t+=w[j]}return t?s/t:null};
+const noTugas=n=>+(n.match(/^\s*penugasan\s*(\d+)/i)||[])[1]||0;
+// bobot satu bab = jumlah bobot UH n; bila Penugasan n terisi, porsinya diambil dari situ
+const akhir=(av,J)=>{const w={};for(const j of J)if(av[j.id]!=null)w[j.id]=+j.bobot;
+ for(const n of new Set(J.map(j=>noUH(j.nama)).filter(Boolean))){
+  const uh=J.filter(j=>noUH(j.nama)===n),isi=uh.filter(j=>w[j.id]!=null),tg=J.find(j=>noTugas(j.nama)===n&&w[j.id]!=null);
+  if(!isi.length)continue;const U=uh.reduce((a,j)=>a+ +j.bobot,0),p=U-(tg?Math.min(w[tg.id],U):0),f=isi.reduce((a,j)=>a+w[j.id],0);
+  if(tg)w[tg.id]=Math.min(w[tg.id],U);if(f)for(const j of isi)w[j.id]*=p/f}
+ let s=0,t=0;for(const j in w){s+=av[j]*w[j];t+=w[j]}return t?s/t:null};
 const range=b=>{const[y,m]=b.split('-').map(Number);return[b+'-01',ymd(new Date(y,m,1))]};
 const bulan=b=>new Date(b+'-01T00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
 const st={profil:{},rombel:[],siswa:[],mapel:null,jenis:[],uid:null,rid:'',filterKelas:'',cari:'',bln:ymd(new Date()).slice(0,7),tgl:ymd(new Date())};
@@ -349,15 +356,23 @@ async function boot(){
 const taBaru=(t,n=1)=>t.split('/').map(y=>+y+n).join('/');
 // jenis penilaian (dan nilainya) milik satu periode; periode baru menyalin susunan periode lain
 const kunci=n=>/\b(asas|asat|pas|pat|sas|sat|uas)\b|akhir (semester|tahun)/i.test(n)?1e6:+(n.match(/\d+/)||[1e5])[0];
-const urutkan=l=>l.sort((a,b)=>kunci(a.nama)-kunci(b.nama)||a.nama.localeCompare(b.nama,'id',{numeric:true}));
+const urutkan=l=>l.sort((a,b)=>kunci(a.nama)-kunci(b.nama)||!!noTugas(a.nama)-!!noTugas(b.nama)||a.nama.localeCompare(b.nama,'id',{numeric:true}));
 async function loadJenis(){
  const semua=await q(sb.from('jenis_nilai').select('*').order('urut')),sem=st.profil.semester||'Ganjil';
- const ini=()=>x=>x.ta===TA&&x.semester===sem;st.jenis=urutkan(semua.filter(ini()));if(st.jenis.length)return;
+ const ini=()=>x=>x.ta===TA&&x.semester===sem;st.jenis=urutkan(semua.filter(ini()));if(st.jenis.length)return lengkapiTugas();
  const lain=semua.sort((a,b)=>(a.ta+(a.semester==='Genap')).localeCompare(b.ta+(b.semester==='Genap'))).at(-1);
  const asal=lain?semua.filter(x=>x.ta===lain.ta&&x.semester===lain.semester).sort((a,b)=>a.urut-b.urut):DEF.map(([nama,bobot])=>({nama,bobot}));
  st.jenis=await q(sb.from('jenis_nilai').insert(asal.map(x=>({nama:sem==='Genap'?x.nama.replace(/^ASAS$/,'ASAT'):x.nama.replace(/^ASAT$/,'ASAS'),bobot:x.bobot,kode:x.kode??null,deskripsi:x.deskripsi??null,...(x.urut!=null&&{urut:x.urut}),ta:TA,semester:sem}))).select());
- urutkan(st.jenis);
+ urutkan(st.jenis);await lengkapiTugas();
 }
+// tiap Ulangan Harian n punya pasangan Penugasan n (4%)
+async function lengkapiTugas(){
+ const kurang=[...new Set(st.jenis.map(j=>noUH(j.nama)).filter(n=>n&&!st.jenis.some(j=>noTugas(j.nama)===n)))];
+ if(!kurang.length)return;
+ st.jenis=urutkan(st.jenis.concat(await q(sb.from('jenis_nilai').insert(kurang.map(n=>({nama:'Penugasan '+n,bobot:4,ta:TA,semester:st.profil.semester||'Ganjil'}))).select())));
+}
+// grafik, "perlu perhatian", dan capaian tidak memakai penugasan
+const tanpaTugas=()=>st.jenis.filter(j=>!noTugas(j.nama));
 async function gantiPeriode(ta,semester){
  await q(sb.from('profil').update({tahun_ajaran:ta,semester}).eq('user_id',st.uid));
  Object.assign(st.profil,{tahun_ajaran:ta,semester});TA=ta;st.sem=st.g=st.dokId=null;st.filterKelas=st.filterJadwal='';
@@ -454,7 +469,7 @@ async function vDash(){
   all(()=>sb.from('presensi').select('siswa_id,tanggal,status').gte('tanggal',dari).lt('tanggal',sampai).order('id'))]);
  const umur=umurCadangan();
  const L=st.siswa.filter(s=>s.jk==='L').length,P=st.siswa.filter(s=>s.jk==='P').length;
- const periode=new Set(st.jenis.map(j=>j.id));const nl=semuaNilai.filter(x=>periode.has(x.jenis_id));
+ const periode=new Set(tanpaTugas().map(j=>j.id));const nl=semuaNilai.filter(x=>periode.has(x.jenis_id));
  const bernilai=new Set(nl.map(x=>x.siswa_id)),kosong=st.siswa.filter(s=>!bernilai.has(s.id)).length;
  const kini=new Date().toTimeString().slice(0,5),sekarang=x=>x.jam_selesai&&x.jam_mulai.slice(0,5)<=kini&&kini<x.jam_selesai.slice(0,5);
  $('#main').innerHTML=`<div class="card sapa"><div><h1>Assalamu’alaikum, ${esc(st.profil.nama||'Guru')}</h1><div class="acts" style="margin-top:8px"><label class="f">Tahun pelajaran<select id="pta">${[...new Set([taBaru(TA,-1),TA,taBaru(TA)])].map(t=>`<option${t===TA?' selected':''}>${t}</option>`).join('')}</select></label>
@@ -476,7 +491,7 @@ async function vDash(){
 }
 function perhatian(nl,pr){
  const kkm=st.profil.kkm||75,m=rekap(nl),alpa={};pr.forEach(x=>{if(x.status==='A')alpa[x.siswa_id]=(alpa[x.siswa_id]||0)+1});
- const L=st.siswa.map(s=>({s,low:st.jenis.filter(j=>m[s.id]?.[j.id]<kkm).map(j=>`${pendek(j.nama)} (${fmt(m[s.id][j.id])})`),a:alpa[s.id]||0}))
+ const L=st.siswa.map(s=>({s,low:tanpaTugas().filter(j=>m[s.id]?.[j.id]<kkm).map(j=>`${pendek(j.nama)} (${fmt(m[s.id][j.id])})`),a:alpa[s.id]||0}))
   .filter(x=>x.low.length||x.a>=3).sort((x,y)=>(y.low.length+y.a)-(x.low.length+x.a));
  const baris_=x=>`<button data-awas="${x.s.id}"><span><b>${esc(x.s.nama)}</b> · kelas ${esc(rn(x.s.rombel_id))}</span><span>${esc([x.low.length?'Di bawah KKM: '+x.low.join(', '):'',x.a>=3?'Alpa '+x.a+' kali':''].filter(Boolean).join(' · '))}</span></button>`;
  $('#perhatian').innerHTML=`<div class="card awas"><h2>Perlu perhatian (${L.length})</h2>${L.length?L.slice(0,5).map(baris_).join('')+(L.length>5?`<details><summary>Lihat ${L.length-5} siswa lagi</summary>${L.slice(5).map(baris_).join('')}</details>`:''):'<div class="empty">Tidak ada siswa di bawah KKM atau alpa 3 kali atau lebih.</div>'}</div>`;
@@ -492,7 +507,7 @@ function tikJam(){
 // satu ulangan = satu jenis penilaian; beberapa judul dalam jenis yang sama dirata-rata (sama seperti leger)
 function rekap(nl){const m={};for(const x of nl)((m[x.siswa_id]??={})[x.jenis_id]??=[]).push(+x.nilai);
  for(const s in m)for(const j in m[s])m[s][j]=avg(m[s][j]);return m}
-const pendek=n=>n.replace(/ulangan harian/i,'UH');
+const pendek=n=>n.replace(/ulangan harian/i,'UH').replace(/penugasan/i,'Tugas');
 function garis(pts,kkm){
  const X=i=>pts.length>1?30+i*310/(pts.length-1):185,Y=v=>180-v*1.6,maks=Math.max(...pts.map(p=>p.v)),mins=Math.min(...pts.map(p=>p.v)),c=v=>v<kkm?' kr':v===maks?' top':v===mins?' low':'';
  return `<svg viewBox="0 0 360 212" role="group" aria-label="Grafik garis nilai per ulangan">${[0,25,50,75,100].map(v=>`<line x1="26" x2="352" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e7ec"/><text x="2" y="${Y(v)+3}" fill="#667085">${v}</text>`).join('')}
@@ -518,7 +533,7 @@ function hadir(sw,pr){
 function grafik(nl,pr){
  const box=$('#grafik'),R=st.rombel,kkm=st.profil.kkm||75,m=rekap(nl);
  if(!R.length){box.innerHTML='';return}
- const J=st.jenis;
+ const J=tanpaTugas();
  const g=st.g??={},kelas=id=>st.siswa.filter(s=>s.rombel_id===id),nilai=(s,j)=>m[s.id]?.[j],rata=(id,j)=>avg(kelas(id).map(s=>nilai(s,j)).filter(v=>v!=null));
  const ada=new Set(nl.map(x=>x.jenis_id));
  if(!R.some(r=>r.id===g.rid))g.rid=st.rid;
@@ -860,14 +875,14 @@ addEventListener('online',()=>kirimAntre().catch(()=>{}));
 /* input nilai */
 const legerData=async()=>{const ids=st.siswa.filter(s=>s.rombel_id===st.rid).map(s=>s.id);return ids.length?all(()=>sb.from('nilai').select('siswa_id,jenis_id,judul,nilai').in('siswa_id',ids).eq('mapel_id',st.mapel.id).order('id')):[]};
 function legerHTML(r,J=st.jenis){
- const g={},w=Object.fromEntries(J.map(j=>[j.id,j.bobot]));r.forEach(x=>((g[x.siswa_id]??={})[x.jenis_id]??=[]).push(+x.nilai));
+ const g={};r.forEach(x=>((g[x.siswa_id]??={})[x.jenis_id]??=[]).push(+x.nilai));
  const sw=st.siswa.filter(s=>s.rombel_id===st.rid),kkm=st.profil.kkm||75;
  const rata=s=>Object.fromEntries(J.map(j=>[j.id,avg((g[s.id]||{})[j.id]||[])])),semua=sw.map(rata);
- const maks=k=>Math.max(...semua.map(k).filter(v=>v!=null)),mj=Object.fromEntries(J.map(j=>[j.id,maks(a=>a[j.id])])),ma=maks(a=>akhir(a,w));
- const min=k=>Math.min(...semua.map(k).filter(v=>v!=null)),nj=Object.fromEntries(J.map(j=>[j.id,min(a=>a[j.id])])),na=min(a=>akhir(a,w));
+ const maks=k=>Math.max(...semua.map(k).filter(v=>v!=null)),mj=Object.fromEntries(J.map(j=>[j.id,maks(a=>a[j.id])])),ma=maks(a=>akhir(a,J));
+ const min=k=>Math.min(...semua.map(k).filter(v=>v!=null)),nj=Object.fromEntries(J.map(j=>[j.id,min(a=>a[j.id])])),na=min(a=>akhir(a,J));
  const sel=(v,m,n,attr='')=>{const c=v==null?'':v<kkm?'rendah':v===m?'tinggi':v===n?'sedang':'';return `<td class="n ${c}"${attr}>${fmt(v)}${c?`<small aria-label="${{rendah:'di bawah KKM',tinggi:'tertinggi',sedang:'terendah'}[c]}"> ${{rendah:'▼',tinggi:'▲',sedang:'▽'}[c]}</small>`:''}</td>`};
- return `<p style="margin:0 0 8px;font-size:.85rem"><span class="ktk tinggi">▲ tertinggi</span> <span class="ktk sedang">▽ terendah (tuntas)</span> <span class="ktk rendah">▼ di bawah KKM ${kkm}</span><span class="noprint"> · ketuk nilai untuk mengubah</span></p><div class="tw"><table><thead><tr><th class="n">No</th><th>Nama</th>${J.map(j=>`<th class="n" title="${esc(j.nama)}">${esc(pendek(j.nama))} (${j.bobot}%)</th>`).join('')}<th class="n">Nilai akhir</th><th>Ket (KKM ${kkm})</th></tr></thead><tbody>
- ${sw.map((s,i)=>{const d=g[s.id]||{},av=Object.fromEntries(J.map(j=>[j.id,avg(d[j.id]||[])])),a=akhir(av,w);
+ return `<p style="margin:0 0 8px;font-size:.85rem"><span class="ktk tinggi">▲ tertinggi</span> <span class="ktk sedang">▽ terendah (tuntas)</span> <span class="ktk rendah">▼ di bawah KKM ${kkm}</span><span class="noprint"> · ketuk nilai untuk mengubah</span>${J.some(j=>noTugas(j.nama))?'<br>Penugasan yang terisi mengambil porsinya dari bobot Ulangan Harian bab yang sama; bila kosong, tidak dihitung.':''}</p><div class="tw"><table><thead><tr><th class="n">No</th><th>Nama</th>${J.map(j=>`<th class="n" title="${esc(j.nama)}">${esc(pendek(j.nama))} (${j.bobot}%)</th>`).join('')}<th class="n">Nilai akhir</th><th>Ket (KKM ${kkm})</th></tr></thead><tbody>
+ ${sw.map((s,i)=>{const d=g[s.id]||{},av=Object.fromEntries(J.map(j=>[j.id,avg(d[j.id]||[])])),a=akhir(av,J);
   return `<tr><td class="n">${i+1}</td><td>${esc(s.nama)}</td>${J.map(j=>sel(av[j.id],mj[j.id],nj[j.id],` data-n="${s.id}|${j.id}" tabindex="0"`)).join('')}${sel(a,ma,na)}<td>${a==null?'-':a>=kkm?'Tuntas':'Belum tuntas'}</td></tr>`}).join('')}</tbody></table></div>`;
 }
 async function vNilai(){
@@ -947,13 +962,13 @@ const kelasNo=()=>+(rn(st.rid).match(/\d/)||[])[0]||0;
 const tpKelas=async sem=>kelasNo()?(await q(sb.from('atp').select('*').eq('kelas',kelasNo()).eq('semester',sem).order('urut'))):[];
 const pakaiAtp=(J,tps)=>J.map(j=>{const x=tps[noUH(j.nama)-1];return x?{...j,deskripsi:x.tp,atp:x}:j});
 async function vJenis(){
- await loadJenis();const total=st.jenis.reduce((s,j)=>s+j.bobot,0),J=pakaiAtp(st.jenis,await tpKelas(st.profil.semester||'Ganjil'));
+ await loadJenis();const total=tanpaTugas().reduce((s,j)=>s+j.bobot,0),J=pakaiAtp(st.jenis,await tpKelas(st.profil.semester||'Ganjil'));
  $('#main').innerHTML=`<div class="head"><div><h1>Komponen & Bobot Penilaian</h1><p style="color:var(--mut);margin:0">${TA} semester ${st.profil.semester||'Ganjil'} · bobot dalam persen</p></div>
  <div class="acts"><span class="badge ${total===100?'ok':''}" style="padding:8px 12px">Total bobot: ${total}%${total===100?' (Ideal)':''}</span><button id="tj">+ Tambah Penilaian</button></div></div>
  ${st.rid?`<div class="card"><div class="row" style="margin:0">${rsel('Deskripsi ATP untuk kelas')}</div></div>`:''}
- <div class="grid">${J.map(j=>`<div class="card" style="margin:0"><div class="head" style="margin-bottom:8px"><b>${esc(j.nama)}</b><span class="badge">Bobot: ${j.bobot}%</span></div>
- <p style="color:var(--mut);margin:0 0 10px;font-size:.85rem">${j.kode?esc(j.kode)+' · ':''}${j.atp?`<b>ATP ${esc(j.atp.kode||noUH(j.nama))}</b>: ${esc(j.deskripsi)}`:noUH(j.nama)&&kelasNo()?`TP ke-${noUH(j.nama)} belum ada di ATP kelas ${kelasNo()}`:esc(j.deskripsi||'Komponen penilaian')}</p>
- <div class="acts"><button class="sec" data-ubah="${j.id}" style="flex:1">Edit Penilaian</button><button class="dng ico" data-hapus="${j.id}" aria-label="Hapus">${ik('hapus')}</button></div></div>`).join('')}</div>`;
+ <div class="grid">${J.map(j=>`<div class="card" style="margin:0"><div class="head" style="margin-bottom:8px"><b>${esc(j.nama)}</b><span class="badge">Bobot: ${j.bobot}%${noTugas(j.nama)?` (dari UH ${noTugas(j.nama)})`:''}</span></div>
+ <p style="color:var(--mut);margin:0 0 10px;font-size:.85rem">${j.kode?esc(j.kode)+' · ':''}${j.atp?`<b>ATP ${esc(j.atp.kode||noUH(j.nama))}</b>: ${esc(j.deskripsi)}`:noUH(j.nama)&&kelasNo()?`TP ke-${noUH(j.nama)} belum ada di ATP kelas ${kelasNo()}`:esc(j.deskripsi||(noTugas(j.nama)?'Dihitung hanya jika nilainya diisi':'Komponen penilaian'))}</p>
+ <div class="acts"><button class="sec" data-ubah="${j.id}" style="flex:1">Edit Penilaian</button>${noTugas(j.nama)&&st.jenis.some(x=>noUH(x.nama)===noTugas(j.nama))?'':`<button class="dng ico" data-hapus="${j.id}" aria-label="Hapus">${ik('hapus')}</button>`}</div></div>`).join('')}</div>`;
  $('#tj').onclick=()=>formJenis();
  $$('[data-ubah]').forEach(b=>b.onclick=()=>formJenis(st.jenis.find(x=>x.id===b.dataset.ubah)));
  $$('[data-hapus]').forEach(b=>b.onclick=async()=>{if(!await tanya('Hapus penilaian ini beserta nilainya?'))return;await q(sb.from('jenis_nilai').delete().eq('id',b.dataset.hapus));go('jenis')});
@@ -1459,7 +1474,7 @@ function draf(nama,av,J,kkm){
 async function vCapaian(){
  await loadSiswa();const sw=st.siswa.filter(s=>s.rombel_id===st.rid),ids=sw.map(s=>s.id),kkm=st.profil.kkm||75,semester=st.profil.semester||'Ganjil',kunci_={mapel_id:st.mapel.id,ta:TA,semester};
  const[nl,ada]=await Promise.all([legerData(),ids.length?q(sb.from('capaian').select('siswa_id,teks').eq('mapel_id',st.mapel.id).eq('ta',TA).eq('semester',semester).in('siswa_id',ids)):[]]);
- const m=rekap(nl),tulis=Object.fromEntries(ada.map(x=>[x.siswa_id,x.teks])),harian=pakaiAtp(st.jenis.filter(j=>kunci(j.nama)<1e6),await tpKelas(semester)),isiTP=harian.filter(j=>(j.deskripsi||'').trim()),J=isiTP.length?isiTP:harian;
+ const m=rekap(nl),tulis=Object.fromEntries(ada.map(x=>[x.siswa_id,x.teks])),harian=pakaiAtp(tanpaTugas().filter(j=>kunci(j.nama)<1e6),await tpKelas(semester)),isiTP=harian.filter(j=>(j.deskripsi||'').trim()),J=isiTP.length?isiTP:harian;
  const teks=sw.map(s=>tulis[s.id]??draf(s.nama,m[s.id],J,kkm)),k=st.rombel.find(r=>r.id===st.rid)||{};
  $('#main').innerHTML=`<div class="card noprint">${rsel()}<p style="color:var(--mut);font-size:.85rem">Kalimat dibuat otomatis dari nilai tertinggi dan terendah, semester ${semester} ${esc(TA)}. Periksa dan perbaiki seperlunya. Perubahan tersimpan saat Anda keluar dari kotak.${isiTP.length?'':' <b>Isi ATP kelas ini agar kalimat memakai tujuan pembelajaran.</b>'}</p>
  <div class="acts"><button id="sm">Simpan semua</button><button class="sec" id="sa">Salin semua</button><button class="sec" id="ul">Buat ulang dari nilai</button><button class="sec" id="xl">Unduh Excel rapor</button><button class="sec" id="pr">Cetak</button></div></div>
@@ -1469,8 +1484,8 @@ async function vCapaian(){
  $('#sm').onclick=async()=>{const r=kotak.filter(t=>t.value.trim()).map(baris_);if(!r.length)return toast('Belum ada deskripsi',1);await simpan(r);toast(`${r.length} deskripsi tersimpan`)};
  $('#sa').onclick=async()=>{try{await navigator.clipboard.writeText(sw.map((s,i)=>s.nama+'\t'+kotak[i].value.replace(/\s+/g,' ')).join('\n'));toast('Disalin, tempel di Excel atau e-Rapor')}catch{toast('Tidak bisa menyalin di perangkat ini',1)}};
  $('#ul').onclick=async()=>{if(!ids.length||!await tanya('Hapus deskripsi tersimpan kelas ini dan buat ulang dari nilai?'))return;await q(sb.from('capaian').delete().match(kunci_).in('siswa_id',ids));go('capaian')};
- $('#xl').onclick=()=>{const w=Object.fromEntries(st.jenis.map(j=>[j.id,j.bobot])),wb=XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['No','Nama','NISN','Nilai akhir','Deskripsi capaian'],...sw.map((s,i)=>{const a=akhir(m[s.id]||{},w);return[i+1,s.nama,s.nisn||'',a==null?'':Math.round(a),kotak[i].value.trim()]})]),'Rapor');
+ $('#xl').onclick=()=>{const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['No','Nama','NISN','Nilai akhir','Deskripsi capaian'],...sw.map((s,i)=>{const a=akhir(m[s.id]||{},st.jenis);return[i+1,s.nama,s.nisn||'',a==null?'':Math.round(a),kotak[i].value.trim()]})]),'Rapor');
   XLSX.writeFile(wb,`rapor-${rn(st.rid)}-${semester}-${TA.replace('/','-')}.xlsx`)};
  $('#pr').onclick=()=>window.print();
 }
