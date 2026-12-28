@@ -272,6 +272,18 @@ dialog.tanya::backdrop{background:rgba(5,7,20,.5);backdrop-filter:blur(6px);anim
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* nilai hafalan A/B/C, warna kelas petugas, grafik tumpuk */
+.seg.hf input[value=A]:checked+span{background:#15803d;border-color:#15803d;color:#fff}
+.seg.hf input[value=B]:checked+span{background:#facc15;border-color:#facc15;color:#422006}
+.seg.hf input[value=C]:checked+span{background:#b91c1c;border-color:#b91c1c;color:#fff}
+.pt-n{display:inline-block;padding:1px 8px;margin:2px 0;border-radius:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pt-n.k3{background:#fef9c3;color:#854d0e}.pt-n.k4{background:#fee2e2;color:#991b1b}.pt-n.k5{background:#dcfce7;color:#166534}.pt-n.k6{background:#dbeafe;color:#1e40af}
+.pt-n.ketua{font-weight:700;box-shadow:inset 0 0 0 2px currentColor}
+.petugas{display:flex;flex-wrap:wrap;gap:6px}
+.tumpuk{display:flex;height:14px;border-radius:7px;overflow:hidden;background:rgba(127,127,127,.2)}.tumpuk i{display:block;height:100%}
+.vA{background:#22c55e;fill:#22c55e}.vB{background:#eab308;fill:#eab308}.vC{background:#ef4444;fill:#ef4444}
+.ket i.vA,.ket i.vB,.ket i.vC{-webkit-print-color-adjust:exact}
+
 /* merek SAHABA */
 .logo{text-align:center;margin-bottom:16px}.logo img{display:block;margin:0 auto 8px}.logo h1{margin:0;letter-spacing:.04em}.logo p{margin:0;color:var(--mut);font-size:.82rem}
 .buatan{text-align:center;color:var(--mut);font-size:.78rem;margin:12px 0 0}
@@ -622,6 +634,7 @@ async function vDash(){
  const[,jd,ag,semuaNilai,pr]=await Promise.all([loadSiswa(),hr&&st.rombel.length?q(sb.from('jadwal').select('*').eq('hari',hr).in('rombel_id',st.rombel.map(r=>r.id)).order('jam_mulai')):[],q(sb.from('kalender').select('*').eq('tanggal',ymd(new Date()))),all(()=>sb.from('nilai').select('siswa_id,jenis_id,nilai').eq('mapel_id',st.mapel.id).order('id')),
   all(()=>sb.from('presensi').select('siswa_id,tanggal,status').gte('tanggal',dari).lt('tanggal',sampai).order('id'))]);
  const umur=umurCadangan();
+ const[hf,libur]=await Promise.all([all(()=>sb.from('hafalan').select('siswa_id,surat,status,tanggal').order('id')),q(sb.from('kalender').select('tanggal,keterangan').in('jenis',['libur_nasional','libur_sekolah']).eq('tanggal',ymd(new Date())))]);
  const L=st.siswa.filter(s=>s.jk==='L').length,P=st.siswa.filter(s=>s.jk==='P').length;
  const periode=new Set(tanpaTugas().map(j=>j.id));const nl=semuaNilai.filter(x=>periode.has(x.jenis_id));
  const bernilai=new Set(nl.map(x=>x.siswa_id)),kosong=st.siswa.filter(s=>!bernilai.has(s.id)).length;
@@ -631,17 +644,18 @@ async function vDash(){
  ${umur===null||umur>=7?`<div class="card row" id="ingat" style="align-items:center"><span style="flex:1;min-width:220px"><b>Cadangkan data.</b> ${umur===null?'Belum pernah diunduh di perangkat ini.':`Cadangan terakhir ${umur} hari lalu.`}</span><button id="bk2">Unduh Cadangan</button></div>`:''}
  <div class="duo"><div class="card"><h2>Jadwal hari ini (${HARI[hr]})</h2>${jd.length?jd.map(x=>`<div class="item"><span>${esc(x.jam_mulai)}${x.jam_selesai?'–'+esc(x.jam_selesai):''}</span><span><b>${esc(rn(x.rombel_id))}</b>${sekarang(x)?' <span class="badge ok">Sekarang</span>':''}</span></div>`).join(''):'<div class="empty">Tidak ada jadwal hari ini.</div>'}</div>
  <div class="card"><h2>Agenda hari ini</h2>${ag.length?ag.map(x=>`<div class="item"><span>${JK[x.jenis]}</span><span>${esc(x.keterangan||'')}</span></div>`).join(''):'<div class="empty">Tidak ada agenda.</div>'}</div></div>
+ ${petugasHariIni(libur)}
  <div id="perhatian"></div>
  <div class="stat">
  <div class="card"><small>Sesi hari ini</small><div class="big">${jd.length}</div><small>${st.rombel.length} kelas aktif</small></div>
  <div class="card"><small>Jumlah siswa</small><div class="big">${st.siswa.length}</div><small>${L} L · ${P} P</small></div>
  <div class="card"><small>Belum ada nilai</small><div class="big">${kosong}</div><small>siswa</small></div></div>
  <div class="pintas">${[['presensi','Presensi','cek'],['nilai','Input Nilai','pena'],['jurnal','Jurnal','buku'],['catatan','Catatan','catat'],['jadwal','Jadwal','kal'],['rpm','RPM','berkas']].map(([v,l,i])=>`<button data-ke="${v}">${ik(i)}${l}</button>`).join('')}</div>
- <div id="grafik"></div>`;
+ <div id="grafik"></div><div id="hafal"></div>`;
  $$('[data-ke]').forEach(b=>b.onclick=()=>go(b.dataset.ke));
  $('#pta').onchange=$('#psm').onchange=async()=>{await gantiPeriode($('#pta').value,$('#psm').value);go('dashboard')};
  if($('#bk2'))$('#bk2').onclick=async()=>{await unduhCadangan();$('#ingat').remove();toast('Cadangan diunduh')};
- tikJam();grafik(nl,pr);perhatian(nl,pr);
+ tikJam();grafik(nl,pr);perhatian(nl,pr);grafikHafalan(hf);
 }
 function perhatian(nl,pr){
  const kkm=st.profil.kkm||75,m=rekap(nl),alpa={};pr.forEach(x=>{if(x.status==='A')alpa[x.siswa_id]=(alpa[x.siswa_id]||0)+1});
@@ -1677,6 +1691,33 @@ async function vCapaian(){
 /* hafalan surat pendek. Nomor urut: 1 Al-Fatihah, 2 An-Nas, lalu mundur sampai 29 Al-A'la */
 const SURAT=[[1,'Al-Fatihah'],...['An-Nas','Al-Falaq','Al-Ikhlas','Al-Lahab','An-Nasr','Al-Kafirun','Al-Kausar','Al-Ma’un','Quraisy','Al-Fil','Al-Humazah','Al-‘Asr','At-Takasur','Al-Qari‘ah','Al-‘Adiyat','Az-Zalzalah','Al-Bayyinah','Al-Qadr','Al-‘Alaq','At-Tin','Asy-Syarh','Ad-Duha','Al-Lail','Asy-Syams','Al-Balad','Al-Fajr','Al-Gasyiyah','Al-A‘la'].map((n,i)=>[114-i,n])];
 const NILAI_H={A:'Hafal dan lancar',B:'Hafal',C:'Tidak hafal'},hafal=v=>v==='A'||v==='B';
+// jumlah surat per nilai; rows = data hafalan milik satu atau banyak siswa
+const hitungH=rows=>rows.reduce((c,x)=>{if(x.status in c)c[x.status]++;return c},{A:0,B:0,C:0});
+const tumpuk=(c,total)=>`<span class="tumpuk" role="img" aria-label="A ${c.A}, B ${c.B}, C ${c.C}">${['A','B','C'].map(k=>`<i class="v${k}" style="width:${total?c[k]/total*100:0}%"></i>`).join('')}</span>`;
+const legendaH=`<div class="ket">${Object.entries(NILAI_H).map(([k,l])=>`<span><i class="v${k}"></i>${k} = ${l.toLowerCase()}</span>`).join('')}</div>`;
+// batang bertumpuk kumulatif per bulan, menurut tanggal penilaian
+function kembangH(rows){
+ const B=[...new Set(rows.map(x=>x.tanggal.slice(0,7)))].sort().slice(-12);
+ if(!B.length)return '<div class="empty">Siswa ini belum punya nilai hafalan.</div>';
+ const w=340/Math.max(B.length,6),C=B.map(k=>hitungH(rows.filter(x=>x.tanggal.slice(0,7)<=k)));
+ return `<svg viewBox="0 0 360 212" role="img" aria-label="Perkembangan hafalan: ${B.map((k,i)=>`${bulan(k)} A ${C[i].A}, B ${C[i].B}, C ${C[i].C}`).join('; ')}"><line x1="8" x2="352" y1="180" y2="180" stroke="#cfd4dc"/>${B.map((k,i)=>{const x=10+i*w;let y=180;const r=['A','B','C'].map(n=>{const h=C[i][n]/SURAT.length*160;y-=h;return h?`<rect class="v${n}" x="${x+w*.18}" y="${y}" width="${w*.64}" height="${h}"/>`:''}).join('');return `${r}<text x="${x+w/2}" y="${y-6}" text-anchor="middle" font-weight="700">${C[i].A+C[i].B}</text><text x="${x+w/2}" y="196" text-anchor="middle">${new Date(k+'-01T00:00').toLocaleDateString('id-ID',{month:'short'})}</text>`}).join('')}</svg><p style="margin:0;color:var(--mut);font-size:.85rem">Angka di atas batang = surat yang sudah hafal (A + B).</p>${legendaH}`;
+}
+const daftarH=(sw,rows,pilih)=>`<div class="sb">${sw.map(s=>{const c=hitungH(rows.filter(x=>x.siswa_id===s.id));return `<button class="br" data-lihat="${s.id}" aria-pressed="${s.id===pilih}"><span>${esc(s.nama)}</span>${tumpuk(c,SURAT.length)}<b title="A / B / C">${c.A}/${c.B}/${c.C}</b></button>`}).join('')}</div>${legendaH}`;
+// Home: perbandingan antar kelas dan perkembangan hafalan siswa
+function grafikHafalan(data){
+ const box=$('#hafal');if(!box||!st.rombel.length)return;
+ if(!st.rombel.some(r=>r.id===st.hk))st.hk=st.rid;
+ const sw=st.siswa.filter(s=>s.rombel_id===st.hk);if(!sw.some(s=>s.id===st.hs))st.hs=sw[0]?.id;
+ const kelas=st.rombel.map(r=>{const ids=new Set(st.siswa.filter(s=>s.rombel_id===r.id).map(s=>s.id)),c=hitungH(data.filter(x=>ids.has(x.siswa_id))),t=ids.size*SURAT.length,p=k=>t?Math.round(c[k]/t*100):0;
+  return `<div class="sebar"><h3><span>Kelas ${esc(r.nama)} <small>(${ids.size} siswa)</small></span><span>Hafal ${t?Math.round((c.A+c.B)/t*100):0}%</span></h3>${tumpuk(c,t)}<small style="color:var(--mut)">A ${p('A')}% · B ${p('B')}% · C ${p('C')}%</small></div>`}).join('');
+ box.innerHTML=`<div class="gr"><div class="card"><h2>Hafalan: perbandingan antar kelas</h2>${kelas}${legendaH}</div>
+ <div class="card"><h2>Perkembangan hafalan siswa</h2><div class="row"><label class="f">Kelas<select id="hk">${st.rombel.map(r=>`<option value="${r.id}"${r.id===st.hk?' selected':''}>${esc(r.nama)}</option>`).join('')}</select></label><label class="f">Siswa<select id="hs">${sw.map(s=>`<option value="${s.id}"${s.id===st.hs?' selected':''}>${esc(s.nama)}</option>`).join('')}</select></label></div>${kembangH(data.filter(x=>x.siswa_id===st.hs))}</div>
+ <div class="card"><h2>Kemampuan hafalan kelas ${esc(rn(st.hk))}</h2>${sw.length?daftarH(sw,data,st.hs):'<div class="empty">Belum ada siswa di kelas ini.</div>'}</div></div>`;
+ const ulang=()=>{const y=$('.sb',box)?.scrollTop||0;grafikHafalan(data);const b=$('.sb',box);if(b)b.scrollTop=y};
+ $('#hk').onchange=e=>{st.hk=e.target.value;ulang()};
+ $('#hs').onchange=e=>{st.hs=e.target.value;ulang()};
+ $$('[data-lihat]',box).forEach(b=>b.onclick=()=>{st.hs=b.dataset.lihat;ulang()});
+}
 async function vHafalan(){
  if(needKelas())return;await loadSiswa();
  const sw=st.siswa.filter(s=>s.rombel_id===st.rid),ids=sw.map(s=>s.id),no=SURAT.some(x=>x[0]===+st.surat)?+st.surat:1,urut=SURAT.findIndex(x=>x[0]===no)+1;
@@ -1686,7 +1727,7 @@ async function vHafalan(){
  if(!sw.some(s=>s.id===st.sid))st.sid=sw[0]?.id;
  $('#main').innerHTML=`<div class="head noprint"><h1>Hafalan Surat Pendek</h1><div class="acts"><button class="sec" id="cetak">Cetak Rekap</button></div></div>
  <div class="card noprint"><div class="row" style="margin:0">${rsel()}<label class="f">Surat<select id="surat">${SURAT.map(([n,t],i)=>`<option value="${n}"${n===no?' selected':''}>${i+1}. ${t}</option>`).join('')}</select></label></div></div>
- <div class="card noprint"><p style="margin:0 0 8px;color:var(--mut);font-size:.85rem">A = hafal dan lancar, B = hafal, C = tidak hafal, – = belum dinilai. Langsung tersimpan saat diketuk.</p><div class="tw" id="daftar">${sw.length?`<table><thead><tr><th class="n">No</th><th>Nama siswa</th><th>Nilai surat no. ${urut}</th></tr></thead><tbody>${sw.map((s,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(s.nama)}</b> <small style="color:var(--mut)" data-jml="${s.id}"></small></td><td><div class="seg" role="radiogroup" aria-label="Hafalan ${esc(s.nama)}">${[['','–','Belum dinilai'],...Object.entries(NILAI_H).map(([k,l])=>[k,k,l])].map(([k,h,l])=>`<label><input type="radio" name="h${s.id}" data-s="${s.id}" value="${k}" aria-label="${l}"${nil(s.id,no)===k?' checked':''}><span title="${l}">${h}</span></label>`).join('')}</div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada siswa di kelas ini.</div>'}</div></div>
+ <div class="card noprint"><p style="margin:0 0 8px;color:var(--mut);font-size:.85rem">A = hafal dan lancar, B = hafal, C = tidak hafal, – = belum dinilai. Langsung tersimpan saat diketuk.</p><div class="tw" id="daftar">${sw.length?`<table><thead><tr><th class="n">No</th><th>Nama siswa</th><th>Nilai surat no. ${urut}</th></tr></thead><tbody>${sw.map((s,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(s.nama)}</b> <small style="color:var(--mut)" data-jml="${s.id}"></small></td><td><div class="seg hf" role="radiogroup" aria-label="Hafalan ${esc(s.nama)}">${[['','–','Belum dinilai'],...Object.entries(NILAI_H).map(([k,l])=>[k,k,l])].map(([k,h,l])=>`<label><input type="radio" name="h${s.id}" data-s="${s.id}" value="${k}" aria-label="${l}"${nil(s.id,no)===k?' checked':''}><span title="${l}">${h}</span></label>`).join('')}</div></td></tr>`).join('')}</tbody></table>`:'<div class="empty">Belum ada siswa di kelas ini.</div>'}</div></div>
  <div class="gr noprint" id="grafikH"></div><div id="rekapH"></div>`;
  const rekap=()=>{sw.forEach(s=>$(`[data-jml="${s.id}"]`).textContent=`${jml(s.id,'A')+jml(s.id,'B')}/${SURAT.length} hafal`);
   $('#rekapH').innerHTML=sw.length?`<div class="paper land rkh"><h2 style="text-align:center">Rekap Hafalan Surat Pendek</h2><p>Kelas: ${esc(rn(st.rid))} · Tahun pelajaran ${esc(TA)}</p>
@@ -1695,9 +1736,9 @@ async function vHafalan(){
   grafik_()};
  // grafik: perbandingan satu kelas, dan perkembangan satu siswa per bulan (menurut tanggal pertama dinyatakan hafal)
  const grafik_=()=>{if(!sw.length)return;
-  const tgl=data_=>Object.values(m[data_]||{}).filter(x=>hafal(x.status)).map(x=>x.tanggal.slice(0,7)).sort(),T=tgl(st.sid),B=[...new Set(T)],w=340/Math.max(B.length,6);
-  $('#grafikH').innerHTML=`<div class="card"><h2>Perkembangan satu siswa</h2><div class="row"><label class="f">Siswa<select id="gsis">${sw.map(s=>`<option value="${s.id}"${s.id===st.sid?' selected':''}>${esc(s.nama)}</option>`).join('')}</select></label></div>${B.length?`<svg viewBox="0 0 360 212" role="img" aria-label="Jumlah surat hafal per bulan: ${B.map(k=>bulan(k)+' '+T.filter(t=>t<=k).length).join(', ')}"><line x1="8" x2="352" y1="180" y2="180" stroke="#cfd4dc"/>${B.map((k,i)=>{const n=T.filter(t=>t<=k).length,h=n/SURAT.length*160,x=10+i*w;return `<rect class="b" x="${x+w*.18}" y="${180-h}" width="${w*.64}" height="${h}" rx="4"/><text x="${x+w/2}" y="${174-h}" text-anchor="middle" font-weight="700">${n}</text><text x="${x+w/2}" y="196" text-anchor="middle">${new Date(k+'-01T00:00').toLocaleDateString('id-ID',{month:'short'})}</text>`}).join('')}</svg><p style="margin:0;color:var(--mut);font-size:.85rem">Jumlah surat yang sudah hafal (A + B), bertambah dari bulan ke bulan.</p>`:'<div class="empty">Siswa ini belum punya surat yang hafal.</div>'}</div>
-  <div class="card"><h2>Surat hafal per siswa, kelas ${esc(rn(st.rid))}</h2><div class="sb">${sw.map(s=>{const n=jml(s.id,'A')+jml(s.id,'B');return `<button class="br" data-lihat="${s.id}" aria-pressed="${s.id===st.sid}"><span>${esc(s.nama)}</span><span class="tr"><i style="width:${n/SURAT.length*100}%"></i></span><b>${n}/${SURAT.length}</b></button>`}).join('')}</div></div>`;
+  const rows=sw.flatMap(x=>Object.values(m[x.id]||{}));
+  $('#grafikH').innerHTML=`<div class="card"><h2>Perkembangan satu siswa</h2><div class="row"><label class="f">Siswa<select id="gsis">${sw.map(s=>`<option value="${s.id}"${s.id===st.sid?' selected':''}>${esc(s.nama)}</option>`).join('')}</select></label></div>${kembangH(rows.filter(x=>x.siswa_id===st.sid))}</div>
+  <div class="card"><h2>Kemampuan hafalan kelas ${esc(rn(st.rid))}</h2>${daftarH(sw,rows,st.sid)}</div>`;
   $('#gsis').onchange=e=>{st.sid=e.target.value;grafik_()};
   $$('#grafikH [data-lihat]').forEach(b=>b.onclick=()=>{const y=$('#grafikH .sb').scrollTop;st.sid=b.dataset.lihat;grafik_();$('#grafikH .sb').scrollTop=y})};
  rekap();
@@ -1713,7 +1754,7 @@ async function vHafalan(){
 /* jadwal musolla: dihitung dari daftar siswa dan kalender, jadi tidak disimpan dan selalu sama saat dicetak ulang */
 const noKelas=s=>+(rn(s.rombel_id).match(/\d/)||[])[0]||0;
 const urutSiswa=(a,b)=>noKelas(a)-noKelas(b)||a.nama.localeCompare(b.nama,'id');
-const namaKls=s=>`${esc(s.nama)} (${esc(rn(s.rombel_id))})`;
+const namaKls=(s,ketua)=>`<span class="pt-n k${noKelas(s)}${ketua?' ketua':''}">${ketua?'★ Ketua: ':''}${esc(s.nama)} (${esc(rn(s.rombel_id))})</span>`;
 const acak=t=>{let h=2166136261;for(const c of t)h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995);return(h>>>0)/2**32};
 // urutan acak tetapi proporsional: tiap kelompok kelas+L/P disebar merata, jadi setiap potongan 6 orang mendekati komposisi asli
 function sebarRata(L){const g={};L.forEach(s=>(g[noKelas(s)+s.jk]??=[]).push(s));
@@ -1726,6 +1767,34 @@ function hariTugas(bln,hariAktif,libur,kosong){
   if(t.startsWith(bln)&&(hariAktif.includes(h)||kosong.includes(h)))out.push({d:new Date(d),h,libur:kosong.includes(h)?'':lbr,i:aktif?n:null});
   if(aktif)n++}
  return out}
+const poolAdzan=()=>st.siswa.filter(s=>s.jk==='L'&&noKelas(s)>=3&&noKelas(s)<=6).sort(urutSiswa);
+const poolBersih=()=>sebarRata(st.siswa.filter(s=>(s.jk==='L'||s.jk==='P')&&[4,5,6].includes(noKelas(s))));
+// bergiliran: yang iqomah hari ini menjadi muadzin hari berikutnya
+const adzanHari=(L,i)=>[L[i%L.length],L[(i+1)%L.length]];
+// ketua dipilih dari regu hari itu: kelompok kelas+L/P yang paling kurang jatahnya, lalu siswa yang paling jarang, lalu acak tetap
+function jadwalPiket(U){
+ const n=U.length,per=Math.min(6,n),klp=s=>noKelas(s)+s.jk,isi={},pakai={},sdh={},hasil=[];
+ U.forEach(s=>isi[klp(s)]=(isi[klp(s)]||0)+1);
+ return i=>{
+  for(let d=hasil.length;d<=i;d++){
+   const regu=[...Array(per)].map((_,k)=>U[(d*per+k)%n]);
+   const skor=s=>[((pakai[klp(s)]||0)+1)/isi[klp(s)],sdh[s.id]||0,acak(s.id+'|'+d)];
+   const ketua=regu.map(s=>({s,v:skor(s)})).sort((a,b)=>a.v[0]-b.v[0]||a.v[1]-b.v[1]||a.v[2]-b.v[2])[0].s;
+   pakai[klp(ketua)]=(pakai[klp(ketua)]||0)+1;sdh[ketua.id]=(sdh[ketua.id]||0)+1;
+   hasil[d]={ketua,regu:[ketua,...regu.filter(s=>s!==ketua)]}}
+  return hasil[i]};
+}
+const tampilPiket=p=>p.regu.map(s=>namaKls(s,s===p.ketua)).join(' ');
+// kartu Home: petugas hari ini, dihitung dengan cara yang sama seperti halaman jadwal
+function petugasHariIni(kal){
+ const kini=ymd(new Date()),y0=+TA.slice(0,4),libur=new Map(kal.map(x=>[x.tanggal,x.keterangan||'Libur']));
+ const cari=aktif=>kini>=`${y0}-07-01`&&kini<`${y0+1}-07-01`?hariTugas(kini.slice(0,7),aktif,libur,[]).find(x=>ymd(x.d)===kini):null;
+ const kosong=t=>`<div class="empty">${t}</div>`;
+ const isi=(aktif,pool,tampil)=>{const x=cari(aktif);return !x?kosong('Tidak ada jadwal hari ini.'):x.i==null?kosong('Libur: '+esc(x.libur)):pool.length?tampil(x.i):kosong('Belum ada siswa yang memenuhi syarat.')};
+ const A=poolAdzan(),B=poolBersih();
+ return `<div class="duo"><div class="card"><h2>Adzan &amp; Iqomah hari ini</h2>${isi([1,2,3,4],A,i=>{const[a,q_]=adzanHari(A,i);return `<div class="item"><span>Adzan</span>${namaKls(a)}</div><div class="item"><span>Iqomah</span>${namaKls(q_)}</div>`})}</div>
+ <div class="card"><h2>Piket kebersihan musolla hari ini</h2>${isi([1,2,3,4,6],B,i=>`<div class="petugas">${tampilPiket(jadwalPiket(B)(i))}</div>`)}</div></div>`;
+}
 async function jadwalMusolla(judul_,v,hariAktif,pool,kolom,isi,catatan,kosong=[]){
  const y0=+TA.slice(0,4),daftar=[...Array(12)].map((_,i)=>ymd(new Date(y0,6+i,1)).slice(0,7)),bln=daftar.includes(st.bln)?st.bln:daftar[0],[,z]=range(bln);
  const kal=await q(sb.from('kalender').select('tanggal,keterangan').in('jenis',['libur_nasional','libur_sekolah']).gte('tanggal',`${y0}-07-01`).lt('tanggal',z));
@@ -1737,16 +1806,15 @@ async function jadwalMusolla(judul_,v,hariAktif,pool,kolom,isi,catatan,kosong=[]
  $('#blnM').onchange=e=>{st.bln=e.target.value;go(v)};$('#cetak').onclick=()=>window.print();
 }
 async function vAdzan(){
- await loadSiswa();const L=st.siswa.filter(s=>s.jk==='L'&&noKelas(s)>=3&&noKelas(s)<=6).sort(urutSiswa),n=L.length;
- // bergiliran: yang iqomah hari ini menjadi muadzin hari berikutnya
- await jadwalMusolla('Jadwal Adzan & Iqomah','adzan',[1,2,3,4],L,['Adzan','Iqomah'],i=>`<td>${namaKls(L[i%n])}</td><td>${namaKls(L[(i+1)%n])}</td>`,
-  `${n} siswa laki-laki kelas 3–6. Senin sampai Kamis, Jumat dikosongkan. Yang iqomah hari ini adzan di hari sekolah berikutnya. Hari libur mengikuti Kalender Pendidikan.`,[5]);
+ await loadSiswa();const L=poolAdzan(),n=L.length;
+ await jadwalMusolla('Jadwal Adzan & Iqomah','adzan',[1,2,3,4],L,['Adzan','Iqomah'],i=>adzanHari(L,i).map(x=>`<td>${namaKls(x)}</td>`).join(''),
+  `${n} siswa laki-laki kelas 3–6. Senin sampai Kamis, Jumat dikosongkan. Yang iqomah hari ini adzan di hari sekolah berikutnya. Hari libur mengikuti Kalender Pendidikan. Warna: kuning kelas 3, merah kelas 4, hijau kelas 5, biru kelas 6.`,[5]);
 }
 async function vBersih(){
- await loadSiswa();const P=st.siswa.filter(s=>(s.jk==='L'||s.jk==='P')&&[4,5,6].includes(noKelas(s))),U=sebarRata(P),n=U.length,per=Math.min(6,n);
+ await loadSiswa();const U=poolBersih(),P=U,n=U.length,per=Math.min(6,n),piket=jadwalPiket(U);
  const rata=f=>n?fmt(P.filter(f).length/n*per):0;
- await jadwalMusolla('Jadwal Kebersihan Musolla','kebersihan',[1,2,3,4,6],U,['Petugas'],i=>`<td>${[...Array(per)].map((_,k)=>namaKls(U[(i*per+k)%n])).join(', ')}</td>`,
-  `${n} siswa kelas 4–6, ${per} orang per hari, setiap hari sekolah kecuali Jumat. Rata-rata per hari: laki-laki ${rata(s=>s.jk==='L')}, perempuan ${rata(s=>s.jk==='P')}; kelas 4: ${rata(s=>noKelas(s)===4)}, kelas 5: ${rata(s=>noKelas(s)===5)}, kelas 6: ${rata(s=>noKelas(s)===6)}. Semua siswa mendapat giliran sebelum diulang.`);
+ await jadwalMusolla('Jadwal Kebersihan Musolla','kebersihan',[1,2,3,4,6],U,['Petugas'],i=>`<td>${tampilPiket(piket(i))}</td>`,
+  `${n} siswa kelas 4–6, ${per} orang per hari, setiap hari sekolah kecuali Jumat. Rata-rata per hari: laki-laki ${rata(s=>s.jk==='L')}, perempuan ${rata(s=>s.jk==='P')}; kelas 4: ${rata(s=>noKelas(s)===4)}, kelas 5: ${rata(s=>noKelas(s)===5)}, kelas 6: ${rata(s=>noKelas(s)===6)}. Semua siswa mendapat giliran sebelum diulang. ★ Ketua = pemimpin regu hari itu, digilir sebanding jumlah siswa per kelas dan L/P. Warna: merah kelas 4, hijau kelas 5, biru kelas 6.`);
 }
 
 /* alat kelas */
