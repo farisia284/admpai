@@ -1817,16 +1817,46 @@ async function vBersih(){
   `${n} siswa kelas 4–6, ${per} orang per hari, setiap hari sekolah kecuali Jumat. Rata-rata per hari: laki-laki ${rata(s=>s.jk==='L')}, perempuan ${rata(s=>s.jk==='P')}; kelas 4: ${rata(s=>noKelas(s)===4)}, kelas 5: ${rata(s=>noKelas(s)===5)}, kelas 6: ${rata(s=>noKelas(s)===6)}. Semua siswa mendapat giliran sebelum diulang. ★ Ketua = pemimpin regu hari itu, digilir sebanding jumlah siswa per kelas dan L/P. Warna: merah kelas 4, hijau kelas 5, biru kelas 6.`);
 }
 
-/* alat kelas */
+/* alat kelas: rolet dan kelompok bisa memilih beberapa kelas dan kategori L/P */
+let putar=0,roletTimer;
+const warnaRolet=['#6ab4e8','#b08fd9','#f3d25e','#8fe0b4','#f0a0a0','#7fb8ff'];
+function pilihSiswa(){const a=st.alat;return st.siswa.filter(s=>a.kls.includes(s.rombel_id)&&(!a.jk||s.jk===a.jk))}
+function alatBaca(){st.alat.kls=$$('#akls input:checked').map(i=>i.value);st.alat.jk=$('#ajk').value;const L=pilihSiswa();$('#ajml').textContent=`${L.length} siswa terpilih`;return L}
+function gambarRolet(){
+ const L=pilihSiswa(),n=L.length,sudut=n?360/n:0;
+ $('#rh').textContent='';
+ if(!n){$('#roda').innerHTML='<text x="100" y="100" text-anchor="middle" font-size="9" fill="#667085">Belum ada siswa terpilih</text>';return}
+ const titik=a=>[100+100*Math.cos(a),100+100*Math.sin(a)];
+ const potong=L.map((s,i)=>{const a0=((i*sudut)-90)*Math.PI/180,a1=(((i+1)*sudut)-90)*Math.PI/180,[x0,y0]=titik(a0),[x1,y1]=titik(a1),tm=(i+.5)*sudut-90,ang=tm*Math.PI/180,tx=100+60*Math.cos(ang),ty=100+60*Math.sin(ang);
+  return `<path d="M100 100L${x0} ${y0}A100 100 0 ${sudut>180?1:0} 1 ${x1} ${y1}Z" fill="${warnaRolet[i%warnaRolet.length]}" stroke="#fff" stroke-width=".5"/><text x="${tx}" y="${ty}" transform="rotate(${tm} ${tx} ${ty})" text-anchor="middle" font-size="${n>20?4.5:7}" font-weight="700" fill="#14213d">${esc(s.nama)}</text>`}).join('');
+ $('#roda').innerHTML=`<g id="isi" style="transform:rotate(${putar}deg);transform-origin:100px 100px;transition:transform 4s cubic-bezier(.2,.8,.2,1)">${potong}</g><circle cx="100" cy="100" r="10" fill="#fff"/><polygon points="200,100 184,91 184,109" fill="#f59e0b"/>`;
+}
+function alatFilter(){return `<div class="row"><label class="f">Kategori L/P<select id="ajk"><option value="">Semua</option><option value="L">L (laki-laki)</option><option value="P">P (perempuan)</option></select></label></div>
+ <div class="acts" id="akls">${st.rombel.map(r=>`<label class="f" style="flex:none;flex-direction:row;align-items:center;gap:6px;color:var(--ink)"><input type="checkbox" value="${r.id}"${st.alat.kls.includes(r.id)?' checked':''} style="width:auto;min-height:0"> ${esc(r.nama)}</label>`).join('')}</div>
+ <p id="ajml" style="color:var(--mut);margin:6px 0 0;font-size:.85rem"></p>`}
 async function vAlat(){
  await loadSiswa();
- $('#main').innerHTML=`<div class="head"><div><h1>Alat & Media Pembelajaran Kelas</h1></div></div>
- <div class="grid"><div class="card"><h2>Rolet Acak Siswa</h2><p style="color:var(--mut)">Pilih satu siswa secara acak.</p><button id="rl">Putar</button> <b id="rh"></b></div>
- <div class="card"><h2>Pengelompokan Siswa Acak</h2><div class="row"><label class="f">Jumlah kelompok<input type="number" id="kn" min="1" value="4"></label><button id="kg">Acak</button></div><div id="kh"></div></div></div>`;
- $('#rl').onclick=()=>{const s=st.siswa.filter(x=>x.rombel_id===st.rid);if(!s.length)return toast('Belum ada siswa',1);$('#rh').textContent=s[Math.floor(Math.random()*s.length)].nama};
- $('#kg').onclick=()=>{const s=[...st.siswa.filter(x=>x.rombel_id===st.rid)].sort(()=>Math.random()-.5),k=+$('#kn').value||1;
-  const g=Array.from({length:k},()=>[]);s.forEach((x,i)=>g[i%k].push(x.nama));
-  $('#kh').innerHTML=g.map((m,i)=>`<div class="item"><b>Kelompok ${i+1}</b><span>${m.map(esc).join(', ')}</span></div>`).join('')};
+ st.alat??={kls:[st.rid],jk:'',mode:'tim',n:2};
+ $('#main').innerHTML=`<div class="head"><div><h1>Alat & Media Pembelajaran Kelas</h1></div><div class="acts"><button class="sec" id="ims">Impor Siswa (Excel)</button></div></div>
+ <div class="card">${alatFilter()}</div>
+ <div class="grid"><div class="card"><h2>Rolet Acak Siswa</h2><div style="max-width:320px;margin:0 auto"><svg id="roda" viewBox="0 0 200 200" style="width:100%;height:auto"></svg></div><div style="text-align:center;margin-top:10px"><button id="rl">Putar</button> <b id="rh"></b></div></div>
+ <div class="card"><h2>Pengelompokan Siswa Acak</h2><div class="row"><label class="f">Cara<select id="amode"><option value="tim">Jumlah kelompok</option><option value="anggota">Jumlah anggota per kelompok</option></select></label><label class="f">Angka<input type="number" id="kn" min="1" value="${st.alat.n}"></label><button id="kg">Acak</button></div><div id="kh"></div></div></div>`;
+ $('#ajk').value=st.alat.jk;$('#amode').value=st.alat.mode;
+ const ubah=()=>{alatBaca();gambarRolet()};
+ $('#ajk').onchange=ubah;$$('#akls input').forEach(c=>c.onchange=ubah);
+ $('#amode').onchange=e=>st.alat.mode=e.target.value;
+ $('#kn').onchange=e=>st.alat.n=+e.target.value||1;
+ $('#ims').onclick=importSiswa;
+ $('#rl').onclick=()=>{const L=alatBaca();if(!L.length)return toast('Belum ada siswa terpilih',1);
+  const i=Math.floor(Math.random()*L.length),tuju=90-(i+.5)*360/L.length,cur=((putar%360)+360)%360;
+  putar+=1800+((tuju-cur)%360+360)%360;
+  $('#isi').style.transform=`rotate(${putar}deg)`;$('#rh').textContent='';
+  clearTimeout(roletTimer);roletTimer=setTimeout(()=>$('#rh').textContent=L[i].nama,4000)};
+ $('#kg').onclick=()=>{const L=alatBaca();if(!L.length)return toast('Belum ada siswa terpilih',1);
+  const n=Math.max(1,+$('#kn').value||1),acak=[...L].sort(()=>Math.random()-.5),k=$('#amode').value==='tim'?Math.min(n,acak.length):Math.ceil(acak.length/n);
+  const g=Array.from({length:k},()=>[]);acak.forEach((s,i)=>g[i%k].push(s.nama));
+  $('#kh').innerHTML=g.map((m,i)=>`<div class="item"><b>Kelompok ${i+1} (${m.length})</b><span>${m.map(esc).join(', ')}</span></div>`).join('')};
+ gambarRolet();
 }
 
 /* pengaturan sekolah & guru: satu sumber nama dan NIP untuk semua administrasi */
