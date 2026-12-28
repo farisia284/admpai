@@ -391,7 +391,7 @@ html.jeda *,html.jeda *::before,html.jeda *::after{animation-play-state:paused!i
 <div id="auth" hidden><form id="af" class="card"><h1 class="logo"><img src="login.webp" alt="SAHABA, Sistem Asisten Harian Berbasis Agama" width="1200" height="490"></h1><label class="f">Email<input name="email" type="email" required></label>
 <div class="f" style="margin-top:12px"><label for="sandi">Kata sandi</label><span class="sandi"><input id="sandi" name="password" type="password" minlength="6" autocomplete="current-password" required><button type="button" id="mata" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/><path class="coret" d="M4 4l16 16"/></svg></button></span></div>
 <p id="galat" role="alert"></p>
-<div class="row" style="margin-top:16px"><button id="masuk">Masuk</button><button type="button" class="sec" id="demo">Coba tanpa akun</button></div><p class="buatan cap">© 2026 Aplikasi buatan <b>Salman Alfarisi, S.Pd.</b></p></form></div>
+<div class="row" style="margin-top:16px"><button id="masuk">Masuk</button></div><p class="buatan cap">© 2026 Aplikasi buatan <b>Salman Alfarisi, S.Pd.</b></p></form></div>
 <div id="app" hidden><nav id="nav" aria-label="Menu utama"></nav><button id="gulung" class="noprint" type="button"></button><div id="kol"><header id="bar" class="noprint"><span>SAHABA ›</span><b id="judul">Home</b><select id="tampilan" aria-label="Warna tampilan"><option value="aurora">Aurora</option><option value="daylight">Daylight</option><option value="sunset">Sunset</option><option value="lagoon">Lagoon</option><option value="graphite">Graphite</option></select><button id="keluar" type="button" class="sec" aria-label="Keluar" title="Keluar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg></button></header><main id="main"></main><footer id="kaki" class="buatan noprint">© 2026 SAHABA · Aplikasi buatan <b>Salman Alfarisi, S.Pd.</b></footer><div id="hewan" class="noprint"></div></div></div>
 <div class="lampu"></div><div class="lampu l2"></div><div class="lampu l3"></div>
 <div id="toast" popover="manual" role="status" aria-live="polite"></div>
@@ -457,59 +457,7 @@ const kirim=async(url,o={})=>{const m=(o.method||'GET').toUpperCase(),tulis=m!==
 // sesi hanya bertahan saat refresh. Dibuka ulang / dipulihkan setelah ditutup = harus masuk lagi
 try{if(performance.getEntriesByType('navigation')[0]?.type!=='reload')sessionStorage.clear();
  localStorage.removeItem('sb-'+new URL(CFG.url).hostname.split('.')[0]+'-auth-token')}catch{}
-/* mode tamu: data contoh fiktif di memori, tidak pernah dikirim ke Supabase */
-let DEMO_NEXT=1;
-const DEMO_DATA={
- profil:[{user_id:'demo',nama:'Guru Contoh',sekolah:'SD Contoh Harapan',semester:'Ganjil',tahun_ajaran:'2026/2027',kkm:75,kota:'Kota Contoh',kepsek:'Kepala Contoh'}],
- mapel:[{id:'mapel-demo',nama:MAPEL_PAI}],
- rombel:[{id:'r1',nama:'1A',tahun_ajaran:'2026/2027'},{id:'r2',nama:'2A',tahun_ajaran:'2026/2027'},{id:'r3',nama:'3A',tahun_ajaran:'2026/2027'}],
- siswa:['Aisyah Contoh P','Budi Contoh L','Citra Contoh P','Dimas Contoh L','Eka Contoh P','Fajar Contoh L','Gita Contoh P','Hafiz Contoh L','Indah Contoh P','Joko Contoh L','Kirana Contoh P','Lukman Contoh L'].map((t,i)=>{const p=t.split(' ');return{id:'s'+i,nama:p.slice(0,-1).join(' '),jk:p.at(-1),rombel_id:'r'+(1+Math.floor(i/4)),nisn:null,kontak:null}})
-};
-const cmp=(a,b)=>a>b?1:a<b?-1:0;
-class QDemo{
- constructor(t){this.t=t;this.f=[];this.aks=null;this.val=null;this.urut=null;this.lim=null;this.rg=null;this.one=0;this.kunci=null}
- select(){return this}
- eq(c,v){this.f.push(r=>r[c]==v);return this}
- in(c,v){const s=v.map(String);this.f.push(r=>s.includes(String(r[c])));return this}
- gte(c,v){this.f.push(r=>r[c]>=v);return this}
- gt(c,v){this.f.push(r=>r[c]>v);return this}
- lt(c,v){this.f.push(r=>r[c]<v);return this}
- lte(c,v){this.f.push(r=>r[c]<=v);return this}
- match(o){this.f.push(r=>Object.entries(o).every(([k,v])=>r[k]==v));return this}
- order(c,o){this.urut=[c,!(o&&o.ascending===false)];return this}
- limit(n){this.lim=n;return this}
- range(a,b){this.rg=[a,b];return this}
- insert(v){this.aks='insert';this.val=v;return this}
- upsert(v,o){this.aks='upsert';this.val=v;this.kunci=o?.onConflict?o.onConflict.split(','):null;return this}
- update(v){this.aks='update';this.val=v;return this}
- delete(){this.aks='delete';return this}
- maybeSingle(){this.one=1;return this}
- single(){this.one=2;return this}
- then(a,b){return this.jalan().then(a,b)}
- jalan(){
-  const T=(DEMO_DATA[this.t]??=[]),kena=r=>this.f.every(fn=>fn(r));
-  let hasil=[];
-  if(this.aks==='insert'||this.aks==='upsert'){
-   for(const b of [].concat(this.val)){
-    const ada=this.aks==='upsert'&&this.kunci?T.find(r=>this.kunci.every(k=>r[k]==b[k])):null;
-    if(ada){Object.assign(ada,b);hasil.push(ada)}else{const x={id:'demo-'+DEMO_NEXT++,...b};T.push(x);hasil.push(x)}
-   }
-  }else if(this.aks==='update'){hasil=T.filter(kena);hasil.forEach(r=>Object.assign(r,this.val))}
-  else if(this.aks==='delete'){hasil=T.filter(kena);DEMO_DATA[this.t]=T.filter(r=>!kena(r))}
-  else{
-   hasil=T.filter(kena);
-   if(this.urut){const[c,naik]=this.urut;hasil=[...hasil].sort((x,y)=>naik?cmp(x[c],y[c]):cmp(y[c],x[c]))}
-   if(this.rg)hasil=hasil.slice(this.rg[0],this.rg[1]+1);
-   if(this.lim!=null)hasil=hasil.slice(0,this.lim);
-  }
-  hasil=hasil.map(r=>({...r}));
-  return Promise.resolve({data:this.one?(hasil[0]??null):hasil,error:null})
- }
-}
-const DEMO_AUTH={signOut:async()=>{location.reload();return{error:null}},updateUser:async()=>({error:{message:'Tersedia setelah masuk dengan akun'}})};
-const DEMO={from:t=>new QDemo(t),auth:DEMO_AUTH};
-const sbReal=supabase.createClient(CFG.url,CFG.key,{auth:{storage:sessionStorage},global:{fetch:kirim}});
-const sb=new Proxy({},{get:(_,k)=>{const o=st.demo?DEMO:sbReal,v=o[k];return typeof v==='function'?v.bind(o):v}});
+const sb=supabase.createClient(CFG.url,CFG.key,{auth:{storage:sessionStorage},global:{fetch:kirim}});
 // tempat terakhir, dipakai lagi setelah refresh
 const INGAT=['rid','filterKelas','filterJadwal','cari','urut','bln','tgl','kls','sem','dokId','dk','g','surat','sid'];
 addEventListener('pagehide',()=>{if(st.uid&&halaman)try{sessionStorage.setItem('posisi',JSON.stringify({uid:st.uid,v:halaman,y:scrollY,st:Object.fromEntries(INGAT.map(k=>[k,st[k]]))}))}catch{}});
@@ -522,7 +470,6 @@ document.addEventListener('click',e=>{const i=e.target.closest('input[type=date]
 sb.auth.onAuthStateChange((_e,s)=>{if(!s){tutupSplash();sessionStorage.removeItem('posisi');st.uid=null;halaman='';baruMasuk=false;$('#main').innerHTML='';$('#app').hidden=true;$('#auth').hidden=false;$('#af').reset();$('#sandi').type='password';$('#mata').setAttribute('aria-pressed','false');$('#mata').setAttribute('aria-label','Tampilkan kata sandi');awalLogin();return}
  if(s.user.id!==st.uid){st.uid=s.user.id;setTimeout(boot)}});
 $('#mata').onclick=()=>{const i=$('#sandi'),lihat=i.type==='password';i.type=lihat?'text':'password';const b=$('#mata');b.setAttribute('aria-pressed',lihat);b.setAttribute('aria-label',lihat?'Sembunyikan kata sandi':'Tampilkan kata sandi')};
-$('#demo').onclick=()=>{st.demo=true;st.tamu=true;st.uid='demo';boot().then(()=>tanya('Walaupun Honor Seribu Tahun Kalau Ada Angsuran Apa Gunanya',{satu:true})).catch(()=>{})};
 let baruMasuk=false;
 function awalLogin(){$('#galat').textContent='';$('#sandi').removeAttribute('aria-invalid');const b=$('#masuk');b.disabled=false;b.removeAttribute('aria-busy');b.textContent='Masuk'}
 $('#af').oninput=()=>{$('#galat').textContent='';$('#sandi').removeAttribute('aria-invalid')};
@@ -551,7 +498,7 @@ async function boot(){
  majuSplash(20);
  const data=muatAwal();data.catch(()=>{});
  if(masuk)await tunggu(250); // tunggu splash menutup layar login
- $('#auth').hidden=true;$('#app').hidden=false;$('#bar span').textContent=st.tamu?'SAHABA · Mode tamu ›':'SAHABA ›';$('#main').innerHTML=skel('dashboard');
+ $('#auth').hidden=true;$('#app').hidden=false;$('#bar span').textContent='SAHABA ›';$('#main').innerHTML=skel('dashboard');
  let lama;try{lama=JSON.parse(sessionStorage.getItem('posisi'))}catch{}
  if(lama?.uid!==st.uid)lama=null;
  if(lama)Object.assign(st,lama.st);
@@ -1310,7 +1257,7 @@ function tahap(i,ket,porsi=0){const k=$('#kemajuan');if(i===undefined){k.hidden=
  const p=Math.round((i+porsi)/TAHAP.length*100);$('b',k).textContent=TAHAP[i]+'…';$('small',k).textContent=`${p}%${ket?' · '+ket:''}`;
  const g=$('.garis',k);g.style.setProperty('--p',p/100);g.setAttribute('aria-valuenow',p)}
 /* baca file Word (.docx) dengan pembaca zip bawaan SheetJS */
-function pilihFile(accept,multi,lanjut){if(st.demo)return toast('Tersedia setelah masuk dengan akun',1);const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=multi;
+function pilihFile(accept,multi,lanjut){const i=document.createElement('input');i.type='file';i.accept=accept;i.multiple=multi;
  i.onchange=async()=>{try{tahap(0);await lanjut([...i.files])}catch(e){console.error(e);if(!e?.code)toast('File tidak bisa dibaca',1)}finally{tahap()}};i.click()}
 const W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 async function docxBody(file){
@@ -1944,43 +1891,51 @@ function bukaKelompok(){
  $('#kinfo',d).textContent=`${pilihSiswa().length} siswa terpilih`;
  $('#kjalan',d).onclick=()=>jalankanKelompok(d);
 }
-/* avatar hewan: pilih hewan, sapaan, dan pencarian menu atau siswa */
-const HEWAN={
- kucing:{nama:'Kucing',svg:'<path d="M10 20L14 4l10 10zM38 20L34 4 24 14z"/><circle cx="24" cy="28" r="16"/><circle cx="18" cy="26" r="2.5" style="fill:var(--solid)"/><circle cx="30" cy="26" r="2.5" style="fill:var(--solid)"/><path d="M22 32h4l-2 2z" style="fill:var(--solid)"/>'},
- kelinci:{nama:'Kelinci',svg:'<ellipse cx="18" cy="10" rx="4" ry="11"/><ellipse cx="30" cy="10" rx="4" ry="11"/><circle cx="24" cy="30" r="15"/><circle cx="19" cy="28" r="2.5" style="fill:var(--solid)"/><circle cx="29" cy="28" r="2.5" style="fill:var(--solid)"/>'},
- hantu:{nama:'Burung hantu',svg:'<path d="M10 16L14 4l6 10zM38 16L34 4l-6 10z"/><ellipse cx="24" cy="28" rx="16" ry="17"/><circle cx="18" cy="24" r="6" style="fill:var(--solid)"/><circle cx="30" cy="24" r="6" style="fill:var(--solid)"/><circle cx="18" cy="24" r="2.5"/><circle cx="30" cy="24" r="2.5"/>'}
-};
+/* peliharaan kucing gaya tamagotchi: berjalan acak, makan, dan buang kotoran */
 function pasangHewan(){
  if(!$('#hewan-css')){const s=document.createElement('style');s.id='hewan-css';s.textContent=`
-#hewan{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6}
+#hewan{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:6;width:220px;height:170px;background:var(--solid);box-shadow:var(--tepi);border-radius:16px;overflow:hidden;user-select:none}
 @media(min-width:900px){#hewan{bottom:20px;right:20px}}
-.hewan-tombol{width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;background:var(--solid);box-shadow:var(--tepi);display:grid;place-items:center}
-.hewan-tombol svg{width:34px;height:34px;fill:var(--pri)}
-.hewan-panel{position:absolute;right:0;bottom:66px;width:min(300px,calc(100vw - 24px));background:var(--solid);box-shadow:var(--tepi);border-radius:16px;padding:14px;display:grid;gap:10px}
-.hewan-panel[hidden]{display:none}
-.hewan-panel .pilih{display:flex;gap:6px}
-.hewan-panel .pilih button{flex:1;min-height:40px;padding:0 6px;background:var(--isi);color:var(--ink);font-weight:500;font-size:.85rem}
-.hewan-panel .pilih button[aria-pressed=true]{background:var(--pil);color:var(--pri)}
-.hewan-panel ul{list-style:none;margin:0;padding:0;max-height:200px;overflow:auto}
-.hewan-panel li button{width:100%;text-align:left;background:none;color:var(--ink);font-weight:400;min-height:40px;padding:0 8px;border-radius:8px}
-.hewan-panel li button:hover{background:var(--isi)}`;document.head.append(s)}
- const h=HEWAN[localStorage.getItem('hewan')]?localStorage.getItem('hewan'):'kucing',b=$('#hewan');
- b.innerHTML=`<button type="button" class="hewan-tombol" aria-label="Buka ${HEWAN[h].nama}" aria-expanded="false"><svg viewBox="0 0 48 48" aria-hidden="true">${HEWAN[h].svg}</svg></button>
- <div class="hewan-panel" hidden>
-  <p style="margin:0;font-size:.9rem">Halo, saya ${HEWAN[h].nama}. Ketik nama menu atau siswa untuk membukanya.</p>
-  <div class="pilih">${Object.entries(HEWAN).map(([k,v])=>`<button type="button" data-h="${k}" aria-pressed="${k===h}">${v.nama}</button>`).join('')}</div>
-  <input id="hcari" placeholder="Cari menu atau siswa" aria-label="Cari menu atau siswa">
-  <ul id="hhasil"></ul>
- </div>`;
- const panel=$('.hewan-panel',b),tombol=$('.hewan-tombol',b);
- tombol.onclick=()=>{panel.hidden=!panel.hidden;tombol.setAttribute('aria-expanded',!panel.hidden)};
- $$('[data-h]',b).forEach(x=>x.onclick=()=>{localStorage.setItem('hewan',x.dataset.h);pasangHewan();$('.hewan-panel',$('#hewan')).hidden=false});
- const daftar=()=>[...NAV.flatMap(([,,a])=>a.map(([k,n])=>({t:n,buka:()=>go(k)}))),{t:'Home',buka:()=>go('dashboard')},...st.siswa.map(s=>({t:'Siswa: '+s.nama,buka:()=>{st.cari=s.nama;go('siswa')}}))];
- $('#hcari',b).oninput=e=>{const q=e.target.value.trim().toLowerCase(),hasil=q?daftar().filter(x=>x.t.toLowerCase().includes(q)).slice(0,8):[];
-  $('#hhasil',b).innerHTML=hasil.map((x,i)=>`<li><button type="button" data-i="${i}">${esc(x.t)}</button></li>`).join('');
-  $$('#hhasil [data-i]',b).forEach(bt=>bt.onclick=()=>{panel.hidden=true;tombol.setAttribute('aria-expanded','false');hasil[bt.dataset.i].buka()})};
+#hewan .kandang{position:absolute;left:0;right:0;top:0;height:114px;background:var(--isi)}
+#hewan .mangkuk{position:absolute;left:8px;bottom:4px;width:28px;height:12px;border-radius:0 0 14px 14px;background:var(--pri)}
+#hewan #kc{position:absolute;width:56px;height:56px;transition:left 1.6s linear,top 1.6s linear;cursor:pointer}
+#hewan #kc svg{width:56px;height:56px;display:block;transition:scale .2s}
+#hewan #kc.kiri svg{scale:-1 1}
+#hewan #kc.jalan svg{animation:kbob .4s ease-in-out infinite alternate}
+#hewan #kc.makan svg{animation:kmakan .3s ease-in-out 5}
+#hewan #kc .t{fill:var(--pri)}
+#hewan #kc .m{fill:var(--solid)}
+#hewan .tahi{position:absolute;bottom:4px;width:14px;height:9px;border-radius:50%;background:var(--mut);cursor:pointer}
+#hewan .kaki{position:absolute;left:0;right:0;bottom:0;height:56px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:0 10px;font-size:.75rem;color:var(--ink)}
+#hewan .aksi{display:flex;gap:6px}
+#hewan .aksi button{flex:1;min-height:30px;padding:0 6px;font-size:.75rem}
+@keyframes kbob{to{transform:translateY(-3px)}}
+@keyframes kmakan{50%{transform:scale(1.08,.92)}}`;document.head.append(s)}
+ const pen=$('#hewan');
+ const S=JSON.parse(localStorage.getItem('kucing')||'null')||{lapar:70,tahi:[]};
+ S.tahi=S.tahi||[];
+ const simpan=()=>localStorage.setItem('kucing',JSON.stringify(S));
+ pen.innerHTML=`<div class="kandang"><div class="mangkuk"></div><div id="kc" title="Kucing"><svg viewBox="0 0 64 64" aria-label="Kucing peliharaan"><path d="M16 44Q4 40 8 28" fill="none" stroke="var(--pri)" stroke-width="5" stroke-linecap="round"/><ellipse class="t" cx="30" cy="42" rx="18" ry="12"/><circle class="t" cx="44" cy="26" r="12"/><polygon class="t" points="36,18 38,4 46,15"/><polygon class="t" points="48,15 54,4 56,20"/><circle class="m" cx="40" cy="25" r="2"/><circle class="m" cx="48" cy="25" r="2"/><path class="m" d="M42 31h4l-2 2z"/></svg></div></div>
+ <div class="kaki"><span id="kstat"></span><span class="aksi"><button type="button" id="kmakan">Makan</button><button type="button" id="kbersih">Bersih</button></span></div>`;
+ const kd=$('.kandang',pen),kc=$('#kc',pen);
+ let x=0,y=58,sibuk=false;
+ const stat=()=>{$('#kstat',pen).textContent=`Lapar ${S.lapar}% · Tahi ${S.tahi.length}`};
+ const tahi=()=>{kd.querySelectorAll('.tahi').forEach(e=>e.remove());S.tahi.forEach((p,i)=>{const d=document.createElement('div');d.className='tahi';d.style.left=p+'px';d.title='Bersihkan';d.onclick=()=>{S.tahi.splice(i,1);tahi();stat();simpan()};kd.append(d)})};
+ const pindah=(tx,ty)=>{kc.classList.toggle('kiri',tx<x);x=tx;y=ty;kc.style.left=x+'px';kc.style.top=y+'px';kc.classList.add('jalan');clearTimeout(kc._t);kc._t=setTimeout(()=>kc.classList.remove('jalan'),1700)};
+ kc.style.left='0px';kc.style.top='58px';
+ const iv=setInterval(()=>{if(!sibuk&&kc.isConnected)pindah(Math.random()*164,Math.random()*58)},3500);
+ setInterval(()=>{S.lapar=Math.max(0,S.lapar-2);stat();simpan()},60000);
+ kc.onclick=()=>{if(!sibuk)pindah(Math.random()*164,Math.random()*58)};
+ $('#kmakan',pen).onclick=()=>{
+  if(sibuk)return;sibuk=true;pindah(0,58);
+  setTimeout(()=>{kc.classList.add('makan');S.lapar=Math.min(100,S.lapar+30);stat();simpan();
+   setTimeout(()=>{kc.classList.remove('makan');
+    setTimeout(()=>{S.tahi.push(Math.floor(10+Math.random()*150));tahi();stat();simpan();sibuk=false},1500)
+   },1600)},1700)};
+ $('#kbersih',pen).onclick=()=>{S.tahi=[];tahi();stat();simpan()};
+ tahi();stat();
+ window.__kucingIv&&clearInterval(window.__kucingIv);window.__kucingIv=iv;
 }
-
 function pasangCss(){if($('#alat-css'))return;const s=document.createElement('style');s.id='alat-css';s.textContent=`
 dialog.modal.satu{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;padding:16px;display:flex;flex-direction:column;overflow:hidden}
 dialog.modal.satu .isi{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
@@ -2035,7 +1990,7 @@ async function vCadangan(){
  <div class="card"><h2>Buat cadangan</h2><p style="color:var(--mut)">Unduh seluruh data Anda ke satu file JSON.</p><button id="bk">Unduh Cadangan</button></div>
  <div class="card"><h2>Pulihkan dari cadangan</h2><p style="color:var(--mut)">Data dari file akan ditambahkan kembali. Pastikan file yang dipakai benar.</p><input type="file" id="rs" accept=".json"></div>`;
  $('#bk').onclick=unduhCadangan;
- $('#rs').onchange=async e=>{if(st.demo)return toast('Tersedia setelah masuk dengan akun',1);const f=e.target.files[0];if(!f)return;let b;try{b=JSON.parse(await f.text());if(b.versi!==1)throw 0}catch{return toast('File tidak valid',1)}
+ $('#rs').onchange=async e=>{const f=e.target.files[0];if(!f)return;let b;try{b=JSON.parse(await f.text());if(b.versi!==1)throw 0}catch{return toast('File tidak valid',1)}
   if(!await tanya('Pulihkan data dari file ini?'))return;
   for(const t of TBL){const rows=(b.data[t]||[]).map(({user_id,...x})=>x.mapel_id?{...x,mapel_id:st.mapel.id}:x);for(let i=0;i<rows.length;i+=500)await q(sb.from(t).upsert(rows.slice(i,i+500)))}
   const{user_id,...pr}=b.data.profil||{};
