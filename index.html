@@ -1819,21 +1819,24 @@ async function vBersih(){
 
 /* alat kelas: rolet dan pembagian kelompok, dibuka dulu lewat pop up satu layar */
 let putar=0,ac,sibuk=false;
+const sudahKeluar=new Set();
+function roletPool(){return pilihSiswa().filter(s=>!sudahKeluar.has(s.id))}
+function infoRolet(){const e=$('#rinfo');if(e)e.textContent=`${roletPool().length} nama tersisa di rolet`}
 const warnaRolet=['var(--pil)','var(--isi)'];
 function bunyi(f,d=.06,tipe='square',v=.04){try{ac??=new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=tipe;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch{}}
 function pilihSiswa(){const a=st.alat;return st.siswa.filter(s=>a.kls.includes(s.rombel_id)&&(!a.jk||s.jk===a.jk))}
 function alatBaca(){st.alat.kls=$$('#akls input:checked').map(i=>i.value);st.alat.jk=$('#ajk').value;const L=pilihSiswa(),e=$('#ajml');if(e)e.textContent=`${L.length} siswa terpilih`;return L}
 function gambarRolet(sel,pem){
- const svg=$(sel),L=pilihSiswa(),n=L.length,sudut=n?360/n:0;
- $(pem).hidden=true;
- if(!n){svg.innerHTML='<text x="100" y="100" text-anchor="middle" font-size="9" style="fill:var(--mut)">Belum ada siswa terpilih</text>';return}
+ const svg=$(sel),L=roletPool(),n=L.length,sudut=n?360/n:0;
+ $(pem).hidden=true;infoRolet();
+ if(!n){svg.innerHTML='<text x="100" y="100" text-anchor="middle" font-size="9" style="fill:var(--mut)">Semua nama sudah keluar</text>';return}
  const titik=a=>[100+100*Math.cos(a),100+100*Math.sin(a)];
  const potong=L.map((s,i)=>{const a0=((i*sudut)-90)*Math.PI/180,a1=(((i+1)*sudut)-90)*Math.PI/180,[x0,y0]=titik(a0),[x1,y1]=titik(a1),tm=(i+.5)*sudut-90,ang=tm*Math.PI/180,tx=100+62*Math.cos(ang),ty=100+62*Math.sin(ang),balik=Math.cos(ang)<0?180:0;
   return `<path d="M100 100L${x0} ${y0}A100 100 0 ${sudut>180?1:0} 1 ${x1} ${y1}Z" style="fill:${warnaRolet[i%2]};stroke:var(--line)" stroke-width=".4"/><text x="${tx}" y="${ty}" transform="rotate(${tm+balik} ${tx} ${ty})" text-anchor="middle" dominant-baseline="middle" font-size="${n>20?4:6.5}" font-weight="500" style="fill:var(--ink)">${esc(s.nama)}</text>`}).join('');
  svg.innerHTML=`<g style="transform:rotate(${putar}deg);transform-origin:100px 100px">${potong}</g><circle cx="100" cy="100" r="8" style="fill:var(--solid);stroke:var(--line)"/><polygon points="202,100 218,91 218,109" style="fill:var(--pri)"/>`;
 }
 function putarRolet(sel,pem){
- if(sibuk)return;const L=alatBaca();if(!L.length)return toast('Belum ada siswa terpilih',1);
+ if(sibuk)return;alatBaca();const L=roletPool();if(!L.length)return toast('Tidak ada nama tersisa, tekan Atur ulang',1);
  const n=L.length,sl=360/n,i=Math.floor(Math.random()*n),tuju=90-(i+.5)*sl,cur=putar,akhir=cur+360*6+((((tuju-cur)%360)+360)%360);
  const g=$(sel+' g'),pm=$(pem),mulai=performance.now(),D=5000;let terakhir=-1;
  sibuk=true;pm.hidden=true;
@@ -1843,7 +1846,9 @@ function putarRolet(sel,pem){
   const p=((90-deg)%360+360)%360,idx=Math.floor(p/sl)%n;
   if(idx!==terakhir){terakhir=idx;bunyi(700+Math.random()*200,.04,'triangle',.05)}
   if(k<1)requestAnimationFrame(frame);
-  else{sibuk=false;bunyi(784,.25,'sine',.06);setTimeout(()=>bunyi(1046,.35,'sine',.05),120);pm.textContent=L[i].nama;pm.hidden=false}};
+  else{sibuk=false;bunyi(784,.25,'sine',.06);setTimeout(()=>bunyi(1046,.35,'sine',.05),120);pm.innerHTML=`<b>${esc(L[i].nama)}</b><div class="aksi"><button class="sec" data-tutup>Tutup</button><button class="dng" data-hapus>Hapus</button></div>`;pm.hidden=false;
+  pm.querySelector('[data-tutup]').onclick=()=>pm.hidden=true;
+  pm.querySelector('[data-hapus]').onclick=()=>{sudahKeluar.add(L[i].id);gambarRolet(sel,pem)}}};
  requestAnimationFrame(frame);
 }
 function bukaDialog(judul,isi,saatTutup){
@@ -1852,12 +1857,13 @@ function bukaDialog(judul,isi,saatTutup){
  document.body.append(d);$$('[data-x]',d).forEach(b=>b.onclick=()=>d.close());
  d.onclose=()=>{d.remove();saatTutup?.()};d.showModal();return d}
 function bukaRolet(){
+ sudahKeluar.clear();
  const d=bukaDialog('Rolet acak siswa',`<p id="rinfo" style="color:var(--mut);margin:0;font-size:.85rem"></p>
  <div class="roda-wrap"><svg id="roda2" viewBox="0 0 230 200"></svg><div id="pem2" class="pemenang" hidden></div></div>
- <div class="aksi"><button id="rl2">Putar</button></div>`);
- $('#rinfo',d).textContent=`${pilihSiswa().length} siswa terpilih`;
+ <div class="aksi"><button id="rl2">Putar</button><button class="sec" id="rreset">Atur ulang</button></div>`);
  gambarRolet('#roda2','#pem2');
  $('#rl2',d).onclick=()=>putarRolet('#roda2','#pem2');
+ $('#rreset',d).onclick=()=>{sudahKeluar.clear();gambarRolet('#roda2','#pem2')};
 }
 function jalankanKelompok(d){
  if(sibuk)return;const L=pilihSiswa();if(!L.length)return toast('Belum ada siswa terpilih',1);
@@ -1868,7 +1874,7 @@ function jalankanKelompok(d){
  const slot=[...box.querySelectorAll('.acak')];let t=0;
  const tm=setInterval(()=>{t++;slot.forEach(el=>el.textContent=semua[Math.floor(Math.random()*semua.length)]);if(t%2===0)bunyi(500+Math.random()*300,.03,'triangle',.03);
   if(t<16)return;clearInterval(tm);
-  box.innerHTML=grup.map((m,i)=>`<div class="card" style="margin:0;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s"><b>Kelompok ${i+1}</b> <span style="color:var(--mut);font-size:.85rem">${m.length} siswa</span><ul style="margin:8px 0 0;padding-left:18px">${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
+  box.innerHTML=grup.map((m,i)=>`<div class="card" style="margin:0;opacity:0;transform:translateY(8px);transition:opacity .3s,transform .3s"><b>Kelompok ${i+1}</b> <span style="color:var(--mut);font-size:.85rem">${m.length} siswa</span><ul style="margin:8px 0 0;padding:0;list-style:none">${m.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`).join('');
   const kartu=[...box.children];
   kartu.forEach((c,i)=>setTimeout(()=>{c.style.opacity=1;c.style.transform='none';bunyi(880+i*60,.12,'sine',.05)},i*220));
   setTimeout(()=>{sibuk=false;bunyi(1046,.3,'sine',.06)},kartu.length*220+100)},90)}
@@ -1889,7 +1895,7 @@ dialog.modal.satu .isi{flex:1;min-height:0;display:flex;flex-direction:column;al
 .roda-wrap svg{width:100%;height:100%;display:block}
 .pemenang{position:absolute;left:43.5%;top:50%;transform:translate(-50%,-50%);background:var(--solid);color:var(--ink);box-shadow:var(--tepi);border-radius:16px;padding:12px 20px;font-size:clamp(1.2rem,3vw,2rem);font-weight:600;white-space:nowrap;animation:naik .35s var(--ease)}
 .aksi{display:flex;gap:10px}
-.hasil-kelompok{flex:1;min-height:0;overflow:auto;width:100%}
+.hasil-kelompok{flex:1;min-height:0;overflow:auto;width:100%;text-align:center}
 `;document.head.append(s)}
 function alatFilter(){return `<h2>Pilih siswa</h2><div class="row"><label class="f">Kategori L/P<select id="ajk"><option value="">Semua</option><option value="L">L (laki-laki)</option><option value="P">P (perempuan)</option></select></label></div>
  <div class="acts" id="akls">${st.rombel.map(r=>`<label class="f" style="flex:none;flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" value="${r.id}"${st.alat.kls.includes(r.id)?' checked':''} style="width:auto;min-height:0"> ${esc(r.nama)}</label>`).join('')}</div>
