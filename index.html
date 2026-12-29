@@ -391,7 +391,7 @@ html.jeda *,html.jeda *::before,html.jeda *::after{animation-play-state:paused!i
 <div id="auth" hidden><form id="af" class="card"><h1 class="logo"><img src="login.webp" alt="SAHABA, Sistem Asisten Harian Berbasis Agama" width="1200" height="490"></h1><label class="f">Email<input name="email" type="email" required></label>
 <div class="f" style="margin-top:12px"><label for="sandi">Kata sandi</label><span class="sandi"><input id="sandi" name="password" type="password" minlength="6" autocomplete="current-password" required><button type="button" id="mata" aria-label="Tampilkan kata sandi" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"/><path class="coret" d="M4 4l16 16"/></svg></button></span></div>
 <p id="galat" role="alert"></p>
-<div class="row" style="margin-top:16px"><button id="masuk">Masuk</button></div><p class="buatan cap">© 2026 Aplikasi buatan <b>Salman Alfarisi, S.Pd.</b></p></form></div>
+<div class="row" style="margin-top:16px"><button id="masuk">Masuk</button></div><button type="button" class="sec" id="pasang" hidden style="width:100%">Pasang aplikasi di HP</button><p class="buatan cap">© 2026 Aplikasi buatan <b>Salman Alfarisi, S.Pd.</b></p></form></div>
 <div id="app" hidden><nav id="nav" aria-label="Menu utama"></nav><button id="gulung" class="noprint" type="button"></button><div id="kol"><header id="bar" class="noprint"><span>SAHABA ›</span><b id="judul">Home</b><select id="tampilan" aria-label="Warna tampilan"><option value="aurora">Aurora</option><option value="daylight">Daylight</option><option value="sunset">Sunset</option><option value="lagoon">Lagoon</option><option value="graphite">Graphite</option></select><button id="keluar" type="button" class="sec" aria-label="Keluar" title="Keluar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></svg></button></header><main id="main"></main><footer id="kaki" class="buatan noprint">© 2026 SAHABA · Aplikasi buatan <b>Salman Alfarisi, S.Pd.</b></footer><div id="hewan" class="noprint"></div></div></div>
 <div class="lampu"></div><div class="lampu l2"></div><div class="lampu l3"></div>
 <div id="toast" popover="manual" role="status" aria-live="polite"></div>
@@ -2402,6 +2402,14 @@ async function vCadangan(){
   await loadJenis();await loadKelas();toast('Data dipulihkan');go('dashboard')};
 }
 
+</script>
+<script>
+// pasang ke layar utama. Script terpisah: tetap jalan walau CDN gagal dimuat
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
+let ajakan;const tombolPasang=document.getElementById('pasang');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ajakan=e;tombolPasang.hidden=false});
+tombolPasang.onclick=()=>{tombolPasang.hidden=true;ajakan?.prompt();ajakan=null};
+addEventListener('appinstalled',()=>tombolPasang.hidden=true);
 </script>
 </body>
 </html>

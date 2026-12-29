@@ -1,0 +1,2 @@
+// SAHABA: tanpa cache, supaya update di GitHub langsung terpakai. Hanya pesan bila offline saat membuka aplikasi.
+self.addEventListener('fetch',e=>{if(e.request.mode==='navigate')e.respondWith(fetch(e.request).catch(()=>new Response('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><p>Tidak ada internet. Sambungkan lalu buka lagi.</p>',{headers:{'Content-Type':'text/html; charset=utf-8'}})))});
