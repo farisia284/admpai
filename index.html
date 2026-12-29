@@ -2004,7 +2004,11 @@ function pasangHewan(){
 #miko[data-s=buang] .ekor{animation:ekorTegak .6s ease-in-out infinite alternate}
 #miko[data-s=tidur] .mata-buka{display:none}
 #miko[data-s=tidur] .mata-tutup{display:inline}
-#miko[data-s=tidur] .badan{animation:napas 3s ease-in-out infinite alternate}
+#miko[data-s=tidur] .kaki,#miko[data-s=tidur] .ekor{display:none}
+#miko .pose-tidur{display:none}
+#miko[data-s=tidur] .pose-tidur{display:inline}
+#miko[data-s=tidur] .badan{transform:translateY(8px) scale(1.08,.95);animation:napas 3s ease-in-out infinite alternate}
+#miko[data-s=tidur] .kepala{transform:translate(2px,30px) rotate(12deg)}
 #miko[data-s=kaget] .lompat{animation:kaget .5s cubic-bezier(.2,.8,.3,1)}
 #miko[data-s=senang] .lompat{animation:lompat .6s cubic-bezier(.3,.7,.4,1) 2}
 #miko[data-s=makan] .lompat{animation:makan .3s ease-in-out 6}
@@ -2043,11 +2047,12 @@ function pasangHewan(){
 @keyframes angkatKaki{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(-25deg)}}
 @keyframes jilatKepala{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
 @keyframes tolehan{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
-@keyframes napas{to{transform:scale(1.04,.96)}}
+@keyframes napas{to{transform:translateY(8px) scale(1.11,.9)}}
 @keyframes lompat{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px)}70%{transform:translateY(-4px)}}
 @keyframes kaget{0%{transform:scale(1)}35%{transform:translateY(-14px) scale(1.1,.94)}100%{transform:scale(1)}}
 @keyframes makan{50%{transform:scale(1.06,.94) translateY(2px)}}
-#miko .zzz{display:none;position:absolute;left:58px;top:0;width:30px;height:30px;pointer-events:none;font-weight:800;color:#6366f1}
+#miko[data-h=kiri] .zzz{left:0}
+#miko .zzz{display:none;position:absolute;left:58px;top:24px;width:30px;height:30px;pointer-events:none;font-weight:800;color:#6366f1}
 #miko[data-s=tidur] .zzz{display:block}
 #miko .zzz span{position:absolute;left:0;top:0;opacity:0;animation:zzz 2.8s ease-in infinite;font-size:12px}
 #miko .zzz span:nth-child(2){animation-delay:.9s;font-size:15px}
@@ -2086,7 +2091,8 @@ function pasangHewan(){
    <g class="ingus"><circle cx="68.5" cy="49" r="3" fill="#bfe9ff" stroke="#7dd3fc" stroke-width=".8"/></g>
    <g class="marah-g"><path d="M57 33l8 4M79 33l-8 4" fill="none" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/><path d="M62 50q3-3 6 0" fill="none" stroke="#1f2937" stroke-width="1.6" stroke-linecap="round"/></g>
    <path d="M60 47q3 2 5-1M69 46q3 3 6 0" fill="none" stroke="#94a3b8" stroke-width="1" stroke-linecap="round"/>
-  </g></svg></div></div><div class="zzz" aria-hidden="true"><span>Z</span><span>Z</span><span>Z</span></div>`;
+  </g>
+  <g class="pose-tidur" stroke="#e2e8f0"><path d="M20 72Q6 92 36 90Q50 90 56 87" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/><ellipse cx="66" cy="89" rx="6" ry="3.5" fill="#fff"/><ellipse cx="80" cy="89" rx="6" ry="3.5" fill="#fff"/></g></svg></div></div><div class="zzz" aria-hidden="true"><span>Z</span><span>Z</span><span>Z</span></div>`;
  const mangkukMakan=document.createElement('div');mangkukMakan.className='miko-mangkuk';
  const mangkukMinum=document.createElement('div');mangkukMinum.className='miko-mangkuk';
  const kasur=document.createElement('div');kasur.className='miko-kasur';kasur.innerHTML=KASUR;
@@ -2311,7 +2317,7 @@ function pasangHewan(){
   if(a==='chat'){const f=$('#miko-chat',panel);f.hidden=!f.hidden;if(!f.hidden)$('#miko-tanya',panel).focus()}
   if(a==='play'){main();beri({senang:15,energi:-10,sayang:5})}
   if(a==='pet'){berhenti();beri({sayang:15,senang:5});bubble(pilih(['Purr... purr... nyaman sekali!','Di situ, enak sekali...','Meong, lagi dong!']));tahan('senang',2200)}
-  if(a==='sleep'){berhenti();beri({energi:20});bubble(pilih(['Zzz... selamat malam.','Hoaam... bangunkan nanti ya.','Ke kasur dulu...']));tidur(20000)}
+  if(a==='sleep'){panelTutup();berhenti();beri({energi:20});bubble(pilih(['Zzz... selamat malam.','Hoaam... bangunkan nanti ya.','Ke kasur dulu...']));tidur(20000)}
   if(a==='clean'){if(!M.kx.length)return bubble('Sudah bersih kok!');M.kx=[];gambarKotoran();beri({bersih:35});bubble(pilih(['Makasih sudah dibersihkan!','Wangi lagi, meong!','Bersih! Kamu memang hebat.']))}
  };
  $('#miko-chat',panel).onsubmit=e=>{e.preventDefault();jawab($('#miko-tanya',panel).value)};
@@ -2319,7 +2325,11 @@ function pasangHewan(){
  const isian=e=>e?.matches?.('input,select,textarea')&&!hewan.contains(e);
  document.addEventListener('focusin',e=>{if(!isian(e.target))return;el.classList.add('minggir');sembunyiBola();berhenti();const[,kanan,,bawah]=bidang();ke(kanan,bawah)});
  document.addEventListener('focusout',e=>{if(!isian(e.relatedTarget))el.classList.remove('minggir')});
- el.onclick=()=>{if(panel.classList.contains('buka')){panelTutup();return}const tidurDulu=el.dataset.s==='tidur';sapa();if(!tidurDulu)panelBuka()};
+ el.onclick=()=>{
+  if(el.dataset.s==='marah')return bubble('Grrr! Aku masih marah!');
+  if(el.dataset.s==='tidur'){panelTutup();return sapa()}
+  if(panel.classList.contains('buka'))return panelTutup();
+  sapa();panelBuka()};
  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};
  window.addEventListener('resize',()=>{posMangkuk();gambarKotoran();if(sibuk)return;const[kiri,kanan,atas,bawah]=bidang(),[x,y]=posisi();tata(Math.min(kanan,Math.max(kiri,x)),Math.min(bawah,Math.max(atas,y)),0)});
 
@@ -2328,7 +2338,7 @@ function pasangHewan(){
  addEventListener('pagehide',simpan);
  const[,kanan0,,bawah0]=bidang();tata(kanan0-40,bawah0,0);
  setTimeout(()=>bubble(pilih(['Meooong! Akhirnya kamu datang!','Aku di sini, jalan-jalan dulu ya.'])),1500);
- setTimeout(jeda,1200);
+ setTimeout(()=>{if(!sibuk)jeda()},1200); // jangan batalkan kegiatan yang sudah dimulai
 }
 function pasangCss(){if($('#alat-css'))return;const s=document.createElement('style');s.id='alat-css';s.textContent=`
 dialog.modal.satu{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;padding:16px;display:flex;flex-direction:column;overflow:hidden}
