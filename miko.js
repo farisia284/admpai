@@ -593,11 +593,14 @@ el.onclick=()=>{
  const mata=x=>`<ellipse cx="${x}" cy="52" rx="11" ry="13" fill="#fff" ${T}/><g class="pupil"><ellipse cx="${x}" cy="53" rx="8" ry="10" style="fill:var(--iris,#2f9e8f)"/><ellipse cx="${x}" cy="53" rx="4.500" ry="7" fill="#12201e"/><circle cx="${x+3}" cy="48" r="3" fill="#fff"/></g>`;
  const cakar=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="15" ry="13" fill="#fff" ${T}/><path d="M${x-5} ${y-11}v7M${x+5} ${y-11}v7" ${T} stroke-linecap="round"/>`;
  const lengan=(d,x)=>`<path d="${d}" fill="none" stroke="#6b5a52" stroke-width="19" stroke-linecap="round"/><path d="${d}" fill="none" style="stroke:var(--bulu,#c9ced8)" stroke-width="16" stroke-linecap="round"/>${cakar(x,52)}`;
- let tuts='';for(let b=0;b<3;b++)for(let k=0;k<10;k++)tuts+=`<rect class="t${(k+b)%3}" x="${19+k*10.200+b*2}" y="${106+b*8}" width="8" height="6" rx="1.500" fill="#f8fafc"/>`;
+ const BARIS=[['1234567890⌫',0],['qwertyuiop',.5],['asdfghjkl↵',.75],['zxcvbnm,.@',1],[' ',3]],POS={};
+ const tepi=y=>[26-(y-108)*.27,166+(y-108)*.27];
+ let tuts='';BARIS.forEach(([huruf,geser],b)=>{const y=112+b*8,[a,z]=tepi(y+3),u=(z-a-6)/11;
+  [...huruf].forEach((c,k)=>{const w=c===' '?u*5:u,x=a+3+(geser+k)*u;POS[c]=[x+w/2,y+3];tuts+=`<rect class="tuts" data-k="${c}" x="${x+.6}" y="${y}" width="${w-1.2}" height="6.400" rx="1.500"/>`})});
  const kotak=document.createElement('div');kotak.id='miko-kibor';kotak.tabIndex=0;kotak.setAttribute('role','button');kotak.setAttribute('aria-label','Kucing keyboard. Geser untuk memindahkan, ketuk kepala untuk mengelus, ketuk badan untuk mengubah tampilan.');
- kotak.innerHTML=`<svg viewBox="0 0 190 142" aria-hidden="true">
-  <g class="gemuk"><path d="M34 118q-28 2-24-30" fill="none" style="stroke:var(--corak,#8b93a5)" stroke-width="12" stroke-linecap="round"/>
-  <ellipse cx="80" cy="108" rx="48" ry="32" ${BULU} ${T}/><ellipse cx="80" cy="108" rx="26" ry="24" fill="#fff"/></g>
+ kotak.innerHTML=`<svg viewBox="0 0 216 160" aria-hidden="true">
+  <g transform="translate(16 0)"><g class="gemuk"><path d="M34 112q-30 0-24-34" fill="none" style="stroke:var(--corak,#8b93a5)" stroke-width="12" stroke-linecap="round"/>
+  <ellipse cx="80" cy="102" rx="48" ry="32" ${BULU} ${T}/><ellipse cx="80" cy="100" rx="26" ry="24" fill="#fff"/></g>
   <g class="muka"><g class="kpl"><path d="M42 34 40 4q8-2 30 18zM118 34l2-30q-8-2-30 18z" ${CORAK} ${T} stroke-linejoin="round"/><path d="M47 27l-1-15 14 10zM113 27l1-15-14 10z" fill="#ffb3ba"/>
   <path d="M80 17c32 0 48 18 47 38q6 8-2 13c-4 16-22 24-45 24s-41-8-45-24q-8-5-2-13c-1-20 15-38 47-38z" ${BULU} ${T}/>
   <path d="M70 19l4 14 4-15M86 18l2 15 5-13M112 30q12 10 13 24q-12-4-18-18z" ${CORAK}/><ellipse cx="80" cy="74" rx="24" ry="15" fill="#fff"/>
@@ -605,27 +608,27 @@ el.onclick=()=>{
   <path class="ms" d="M51 55q11-15 22 0M87 55q11-15 22 0" fill="none" stroke="#3b2418" stroke-width="3.500" stroke-linecap="round"/>
   <ellipse cx="46" cy="68" rx="7" ry="4" fill="#ff8fa3" opacity=".45"/><ellipse cx="114" cy="68" rx="7" ry="4" fill="#ff8fa3" opacity=".45"/>
   <path d="M76 66h8l-4 5z" fill="#f2708a"/><path d="M72 76q4 5 8-1q4 6 8 1" fill="none" ${T} stroke-linecap="round"/>
-  <path d="M45 72l-20-2M45 77l-18 4M115 72l20-2M115 77l18 4" stroke="#8b93a5" stroke-width="1.200" stroke-linecap="round"/></g></g>
-  <rect x="12" y="102" width="114" height="34" rx="7" fill="#1f2a44" ${T}/>${tuts}<rect x="45" y="130" width="48" height="4" rx="2" fill="#f8fafc"/>
-  <rect x="132" y="86" width="52" height="54" rx="8" fill="#3b4a6b" opacity=".85"/>
-  <g class="ikut"><rect x="144" y="92" width="28" height="42" rx="14" fill="#f1f5f9" ${T}/><path class="kiri" d="M158 92q-14 0-14 18h14z" fill="#cbd5e1"/><path d="M158 92v18M144 110h28" fill="none" ${T}/></g>
-  <circle class="riak" cx="151" cy="101" r="10" fill="none" stroke="#6ee7b7" stroke-width="3"/>
-  <g class="turun"><g class="ki">${cakar(40,104)}</g><g class="ikut"><g class="ka"><path d="M116 96Q142 100 156 124" fill="none" stroke="#6b5a52" stroke-width="19" stroke-linecap="round"/><path d="M116 96Q142 100 156 124" fill="none" style="stroke:var(--bulu,#c9ced8)" stroke-width="16" stroke-linecap="round"/><g class="tekan"><ellipse cx="158" cy="127" rx="12" ry="10" fill="#fff" ${T}/><path d="M154 119v6M162 119v6" ${T} stroke-linecap="round"/></g></g></g></g>
-  <g class="naik">${lengan('M38 100Q30 72 60 54',62)}${lengan('M122 100Q130 72 100 54',98)}</g>
+  <path d="M45 72l-20-2M45 77l-18 4M115 72l20-2M115 77l18 4" stroke="#8b93a5" stroke-width="1.200" stroke-linecap="round"/></g></g></g>
+  </g><path d="M26 108H166L178 152H14Z" fill="#1f2a44" ${T} stroke-linejoin="round"/><path d="M14 152H178v4q0 3-4 3H18q-4 0-4-3z" fill="#111a30"/>${tuts}
+  <rect x="182" y="104" width="32" height="48" rx="8" fill="#3b4a6b" opacity=".85"/>
+  <g class="ikut"><rect x="188" y="112" width="20" height="32" rx="10" fill="#f1f5f9" ${T}/><path class="kiri" d="M198 112q-10 0-10 13h10z" fill="#cbd5e1"/><path d="M198 112v13M188 125h20" fill="none" ${T}/></g>
+  <circle class="riak" cx="193" cy="119" r="8" fill="none" stroke="#6ee7b7" stroke-width="2.500"/>
+  <g class="turun">${['ki','ka'].map(n=>`<g class="${n}"><path class="os" fill="none" stroke="#6b5a52" stroke-width="15" stroke-linecap="round"/><path class="os" fill="none" style="stroke:var(--bulu,#c9ced8)" stroke-width="12" stroke-linecap="round"/><g class="telapak"><ellipse rx="10" ry="8" fill="#fff" ${T}/><path d="M-3.500 2v5M3.500 2v5" ${T} stroke-linecap="round"/></g></g>`).join('')}</g>
+  <g transform="translate(16 0)"><g class="naik">${lengan('M38 100Q30 72 60 54',62)}${lengan('M122 100Q130 72 100 54',98)}</g></g>
  </svg>`;
  const css=document.createElement('style');css.textContent=`
-#miko-kibor{position:relative;width:178px;margin:0 auto 4px;touch-action:none;cursor:grab;user-select:none}
+#miko-kibor{position:relative;width:204px;margin:0 auto 4px;touch-action:none;cursor:grab;user-select:none}
 #miko-kibor.lepas{position:fixed;margin:0;z-index:6}
-#miko-kibor.app{width:124px}
+#miko-kibor.app{width:146px}
 #miko-kibor[hidden]{display:none}
 #miko-kibor svg{display:block;width:100%;overflow:visible;pointer-events:none}
 #miko-kibor .gemuk{transform-origin:80px 100px;transform:scaleX(var(--gemuk,1))}
 #miko-kibor .muka{transform-origin:80px 50px;transform:scale(calc(.7 + var(--gemuk,1) * .3),1)}
 #miko-kibor .kpl{transform-origin:80px 90px}
-#miko-kibor .ikut{transform:translate(var(--tx,0px),var(--ty,0px));transition:transform .1s}
-#miko-kibor .ka{transition:transform .15s}
-#miko-kibor .tekan{transition:transform .08s}
-#miko-kibor.klik .tekan{transform:translate(0,-4px) scale(1,.9);transform-origin:158px 127px}
+#miko-kibor .ikut{transform:translate(var(--tx,0px),var(--ty,0px))}
+#miko-kibor .tuts{fill:#f8fafc}
+#miko-kibor .tuts.tekan{fill:#34d399;transform:translateY(1.500px)}
+#miko-kibor .telapak{transition:transform .06s}
 #miko-kibor.klik .kiri{fill:#34d399}
 #miko-kibor .riak{opacity:0}
 #miko-kibor.klik .riak{opacity:1}
@@ -633,9 +636,9 @@ el.onclick=()=>{
 #miko-kibor.elus .mb{display:none}
 #miko-kibor.elus .ms{display:inline}
 #miko-kibor.elus .kpl{animation:gosok-kibo .9s ease-in-out infinite alternate}
-#miko-kibor .huruf{position:absolute;left:0;right:0;top:17%;height:0;pointer-events:none}
+#miko-kibor .huruf{position:absolute;left:0;right:0;top:18%;height:0;pointer-events:none}
 #miko-kibor .huruf span{position:absolute;transform:translate(-50%,-100%);min-width:26px;padding:2px 6px;border-radius:8px;background:#fff;color:#0f172a;border:1px solid #94a3b8;font:700 .95rem/1.3 system-ui,sans-serif;text-align:center;animation:naik-huruf .8s ease-out forwards}
-#miko-kibor .hati{position:absolute;left:68%;top:4%;color:#f43f5e;font-size:1.3rem;pointer-events:none;opacity:0}
+#miko-kibor .hati{position:absolute;left:66%;top:4%;color:#f43f5e;font-size:1.3rem;pointer-events:none;opacity:0}
 #miko-kibor.elus .hati{animation:naik-huruf 1.2s ease-out infinite}
 @keyframes gosok-kibo{from{transform:translate(-3px,4px) rotate(-8deg)}to{transform:translate(3px,2px) rotate(8deg)}}
 @keyframes naik-huruf{0%{opacity:0;translate:0 8px}20%{opacity:1}100%{opacity:0;translate:0 -34px}}
@@ -644,14 +647,6 @@ el.onclick=()=>{
 #miko-kibor .naik{opacity:0;transform:translateY(34px)}
 #miko-kibor.tutup .naik{opacity:1;transform:none}
 #miko-kibor.tutup .turun{opacity:0}
-#miko-kibor.ketik .ki{animation:tik .22s ease-in-out infinite}
-#miko-kibor.ketik .ikut .ka{animation:tik-kanan .22s ease-in-out -.11s infinite}
-#miko-kibor.ketik .t0{animation:nyala .33s steps(1) infinite}
-#miko-kibor.ketik .t1{animation:nyala .33s steps(1) -.11s infinite}
-#miko-kibor.ketik .t2{animation:nyala .33s steps(1) -.22s infinite}
-@keyframes tik{50%{transform:translate(5px,8px)}}
-@keyframes tik-kanan{0%,100%{transform:translate(-52px,-19px)}50%{transform:translate(-57px,-11px)}}
-@keyframes nyala{0%,33%{fill:#6ee7b7}34%{fill:#f8fafc}}
 #kucing-atur{width:min(320px,calc(100% - 32px));margin:auto;padding:18px;border:0;border-radius:20px;background:var(--solid,#fff);color:var(--ink,#14213d);box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
 #kucing-atur::backdrop{background:rgba(0,0,0,.5)}
 #kucing-atur label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;margin-top:6px}
@@ -662,6 +657,22 @@ el.onclick=()=>{
 @media(prefers-reduced-motion:reduce){#miko-kibor *{transition:none!important;animation:none!important}}
 @media print{#miko-kibor,#kucing-atur{display:none!important}}`;
  document.head.append(css);
+
+ const tangan={ki:{bahu:[68,86],kunci:null},ka:{bahu:[124,86],kunci:null}};
+ let mx=0,my=0,klik=0;
+ function gambar(){for(const n in tangan){const t=tangan[n],[sx,sy]=t.bahu;
+   // telapak sedikit di atas tombol supaya tombol yang ditekan tetap terlihat
+   const[px,py]=t.kunci?[t.kunci[0],t.kunci[1]-7]:n==='ki'?POS.f.map((v,i)=>v-[0,7][i]):[198+mx,137+my-klik];
+   const d=`M${sx} ${sy}Q${sx+(n==='ki'?-18:18)} ${(sy+py)/2} ${px} ${py}`;
+   kotak.querySelectorAll(`.${n} .os`).forEach(p=>p.setAttribute('d',d));
+   kotak.querySelector(`.${n} .telapak`).style.transform=`translate(${px}px,${py}px)`}}
+ let tLepas,tKanan;
+ function ketuk(c){const r=kotak.querySelector(`.tuts[data-k="${CSS.escape(c)}"]`),p=POS[c];if(!r)return;
+  const n=p[0]<96?'ki':'ka';tangan[n].kunci=p;gambar();
+  kotak.querySelectorAll('.tuts.tekan').forEach(x=>x.classList.remove('tekan'));r.classList.add('tekan');
+  clearTimeout(tLepas);tLepas=setTimeout(()=>r.classList.remove('tekan'),180);
+  clearTimeout(tKanan);tKanan=setTimeout(()=>{tangan.ki.kunci=tangan.ka.kunci=null;gambar()},900)}
+ gambar();
 
  // tampilan: variabel CSS saja. MIKO beserta panelnya ada di #hewan, Kibo di kotaknya sendiri
  const pakai=()=>{for(const[n,el]of[['miko',$1('#hewan')],['kibo',kotak]]){if(!el)continue;const g={...AWAL[n],...G[n]};
@@ -692,12 +703,12 @@ el.onclick=()=>{
  kotak.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();window.aturKucing('kibo')}});
 
  // mata mengikuti penunjuk
- const lirik=(x,y)=>{const r=kotak.getBoundingClientRect(),dx=x-r.left-r.width/2,dy=y-r.top-r.height*.37,j=Math.hypot(dx,dy)||1,k=Math.min(1,j/90)*3.500;
+ const lirik=(x,y)=>{const r=kotak.getBoundingClientRect(),dx=x-r.left-r.width*.44,dy=y-r.top-r.height*.33,j=Math.hypot(dx,dy)||1,k=Math.min(1,j/90)*3.500;
   kotak.style.setProperty('--kx',dx/j*k+'px');kotak.style.setProperty('--ky',dy/j*k+'px')};
- const tikus=e=>{kotak.style.setProperty('--tx',(e.clientX/innerWidth-.5)*14+'px');kotak.style.setProperty('--ty',(e.clientY/innerHeight-.5)*8+'px')};
+ const tikus=e=>{mx=(e.clientX/innerWidth-.5)*8;my=(e.clientY/innerHeight-.5)*6;kotak.style.setProperty('--tx',mx+'px');kotak.style.setProperty('--ty',my+'px');gambar()};
  for(const ev of['pointermove','pointerdown'])document.addEventListener(ev,tikus,{passive:true});
  // elus kepala: kursor di atas kepala, atau ketuk kepala di layar sentuh
- const diKepala=e=>{const r=kotak.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*190,y=(e.clientY-r.top)/r.height*142;return x>34&&x<126&&y>4&&y<92};
+ const diKepala=e=>{const r=kotak.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*216,y=(e.clientY-r.top)/r.height*160;return x>50&&x<142&&y>4&&y<92};
  let tElus;
  const elusKibo=ms=>{kotak.classList.add('elus');clearTimeout(tElus);tElus=setTimeout(()=>kotak.classList.remove('elus'),ms)};
  document.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&!seret&&!kotak.hidden&&diKepala(e))elusKibo(700)},{passive:true});
@@ -706,10 +717,9 @@ el.onclick=()=>{
  // menutup mata saat kata sandi tersembunyi diisi; ikut mengetik saat pengguna mengetik
  const atur=()=>{const a=document.activeElement;
   kotak.classList.toggle('tutup',a?.type==='password'||(!auth.hidden&&sandi.type==='password'&&(a===sandi||!!sandi.value)))};
- let tk;
  document.addEventListener('input',e=>{const t=e.target;atur();
   if(!t.matches?.('input:not([type=color],[type=range],[type=checkbox],[type=file]),textarea'))return;
-  pop(t,e);kotak.classList.add('ketik');clearTimeout(tk);tk=setTimeout(()=>kotak.classList.remove('ketik'),600);
+  pop(t,e);
   const r=t.getBoundingClientRect();lirik(r.left+Math.min(r.width,t.value.length*9),r.top+r.height/2)});
  for(const ev of['focusin','focusout','change'])document.addEventListener(ev,()=>setTimeout(atur));
  new MutationObserver(atur).observe(sandi,{attributeFilter:['type']});
@@ -730,10 +740,12 @@ el.onclick=()=>{
  const pop=(t,e)=>{const rahasia=t.type==='password'||t===sandi||t.name==='pw';
   const c=e.inputType?.startsWith('delete')?'⌫':e.inputType?.startsWith('insertLineBreak')?'↵':rahasia?'•':Array.from(e.data||'').pop();
   if(!c)return;
+  // kata sandi: tombol acak, supaya huruf aslinya tidak bisa ditebak dari keyboard kucing
+  ketuk(rahasia&&c==='•'?'qwertyuiopasdfghjklzxcvbnm'[Math.random()*26|0]:c.toLowerCase());
   const x=document.createElement('span');x.textContent=c===' '?'␣':c;x.style.left=18+Math.random()*44+'%';
   huruf.append(x);while(huruf.children.length>6)huruf.firstChild.remove();setTimeout(()=>x.remove(),800)};
  let tKlik;
- document.addEventListener('pointerdown',()=>{kotak.classList.add('klik');clearTimeout(tKlik);tKlik=setTimeout(()=>kotak.classList.remove('klik'),220)},{passive:true,capture:true});
+ document.addEventListener('pointerdown',()=>{kotak.classList.add('klik');klik=4;gambar();clearTimeout(tKlik);tKlik=setTimeout(()=>{kotak.classList.remove('klik');klik=0;gambar()},220)},{passive:true,capture:true});
  const f=n=>d.querySelector(`[name=${n}]`);
  const isi=()=>{const g={...AWAL[f('siapa').value],...G[f('siapa').value]};for(const k in g)f(k).value=g[k];f('tampil').checked=!G.sembunyi};
  window.aturKucing=siapa=>{f('siapa').value=siapa;isi();if(!d.open)d.showModal()};
