@@ -208,7 +208,7 @@ function pasangHewan(){
 @keyframes telinga{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(-12deg)}96%{transform:rotate(6deg)}}
 @keyframes kedip{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 @keyframes langkah{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
-@keyframes angkatKaki{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(-25deg)}}
+@keyframes angkatKaki{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(-28deg)}}
 @keyframes jilatKepala{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
 @keyframes tolehan{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
 @keyframes napas{to{transform:translateY(7px) scale(1.13,.9)}}
@@ -216,7 +216,7 @@ function pasangHewan(){
 @keyframes angguk{to{transform:translateY(2px)}}
 @keyframes derap{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
 @keyframes derap-badan{to{transform:translateY(-5px) rotate(-3deg)}}
-@keyframes sapa-kaki{50%{transform:translate(4px,-6px) rotate(-55deg)}}
+@keyframes sapa-kaki{50%{transform:translate(1px,-2px) rotate(-38deg)}}
 @keyframes kunyah{50%{transform:translateY(1.5px)}}
 @keyframes jilat-air{50%{transform:translateY(-3px)}}
 @keyframes terkam{0%,100%{transform:translateY(0) rotate(0)}20%{transform:translateY(3px) scale(1.06,.9)}55%{transform:translateY(-18px) rotate(-10deg)}}
@@ -255,10 +255,10 @@ function pasangHewan(){
   <defs><radialGradient id="mk-putih" cx=".38" cy=".28" r=".8"><stop offset=".5" stop-color="#fff"/><stop offset=".85" stop-color="#f4ece6"/><stop offset="1" stop-color="#dccfca"/></radialGradient><radialGradient id="mk-oren" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#ffc56e"/><stop offset=".65" stop-color="#f59325"/><stop offset="1" stop-color="#d96f0a"/></radialGradient><radialGradient id="mk-iris" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#f2b33d"/><stop offset="1" stop-color="#7a3d0c"/></radialGradient></defs>
   <ellipse class="bayang" cx="50" cy="93" rx="30" ry="4" fill="#000" opacity=".16"/>
   <g class="ekor" fill="none" stroke-linecap="round"><path d="M27 70C8 74 4 58 14 44" stroke="#b98a6a" stroke-width="10.6"/><path d="M27 70C8 74 4 58 14 44" stroke="#f59325" stroke-width="8"/><path d="M10 52q4 2 8 0M9 62q5 0 8-4" stroke="#d96f0a" stroke-width="2"/><path d="M13 45.5 14 44" stroke="#fff" stroke-width="7"/></g>
-  <g class="kaki kaki-a belakang"><path d="M30 74h9v13q0 5-4.5 5t-4.5-5z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M33 89v3M36 89v3" stroke="#b98a6a" stroke-width=".7"/></g><g class="kaki kaki-b belakang"><path d="M40 74h9v13q0 5-4.5 5t-4.5-5z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M43 89v3M46 89v3" stroke="#b98a6a" stroke-width=".7"/></g><g class="kaki kaki-b"><path d="M52 74h9v13q0 5-4.5 5t-4.5-5z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M55 89v3M58 89v3" stroke="#b98a6a" stroke-width=".7"/></g>
+  <g class="kaki kaki-a belakang"><path d="M36 70V85q0 7 6 7t6-7V70" fill="#e6dad2" stroke="#b98a6a" stroke-width="1.3"/><path d="M40 89v2.6M44 89v2.6" stroke="#b98a6a" stroke-width=".7" stroke-linecap="round"/></g><g class="kaki kaki-b"><path d="M52 68V85q0 7 6 7t6-7V68" fill="#e6dad2" stroke="#b98a6a" stroke-width="1.3"/><path d="M56 89v2.6M60 89v2.6" stroke="#b98a6a" stroke-width=".7" stroke-linecap="round"/></g>
   <g class="badan"><ellipse cx="44" cy="68" rx="23" ry="15.5" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M26 60q8-9 21-7q1 9-9 12q-9 1-12-5z" fill="url(#mk-oren)"/><path d="M58 62q7 4 6 12l-4-2-1 5-4-4-3 4q-1-10 6-15z" fill="#fff"/></g>
   <g class="pose-duduk" display="none"><ellipse cx="33" cy="80" rx="13" ry="11" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M22 77q4-10 16-7q-2 8-16 7z" fill="url(#mk-oren)"/><ellipse cx="42" cy="90" rx="8" ry="3.6" fill="#fff" stroke="#b98a6a" stroke-width="1.3"/></g>
-  <g class="kaki kaki-a"><path d="M61 74h9v13q0 5-4.5 5t-4.5-5z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M64 89v3M67 89v3" stroke="#b98a6a" stroke-width=".7"/></g>
+  <g class="kaki kaki-b belakang"><path d="M24 71V85q0 7 6 7t6-7V71" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M28 89v2.6M32 89v2.6" stroke="#b98a6a" stroke-width=".7" stroke-linecap="round"/></g><g class="kaki kaki-a"><path d="M61 69V85q0 7 6 7t6-7V69" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M65 89v2.6M69 89v2.6" stroke="#b98a6a" stroke-width=".7" stroke-linecap="round"/></g>
   <g class="noda" display="none" fill="#a8a29e" opacity=".75"><circle cx="30" cy="68" r="3.5"/><circle cx="49" cy="76" r="2.5"/><circle cx="56" cy="62" r="3"/></g>
   <g class="kepala">
    <g class="telinga"><path d="M47 32Q46 12 50 9Q55 9 66 23z" fill="url(#mk-oren)" stroke="#b98a6a" stroke-width="1.3" stroke-linejoin="round"/><path d="M50 27l1-12 10 9z" fill="#ffb3ba"/></g>
@@ -557,3 +557,49 @@ el.onclick=()=>{
  setTimeout(()=>bubble(pilih(['Meooong! Akhirnya kamu datang!','Aku di sini, jalan-jalan dulu ya.'])),1500);
  setTimeout(()=>{if(!sibuk)jeda()},1200); // jangan batalkan kegiatan yang sudah dimulai
 }
+
+// --- kucing keyboard di layar masuk: matanya mengikuti penunjuk, menutup mata saat kata sandi tersembunyi diisi ---
+(function(){
+ const form=document.querySelector('#af'),sandi=document.querySelector('#sandi');
+ if(!form||!sandi)return;
+ const G='stroke="#6b5a52" stroke-width="1.6"';
+ const mata=x=>`<ellipse cx="${x}" cy="52" rx="11" ry="13" fill="#fff" ${G}/><g class="pupil"><ellipse cx="${x}" cy="53" rx="8" ry="10" fill="#2f9e8f"/><ellipse cx="${x}" cy="53" rx="4.5" ry="7" fill="#12201e"/><circle cx="${x+3}" cy="48" r="3" fill="#fff"/></g>`;
+ const cakar=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="15" ry="13" fill="#fff" ${G}/><path d="M${x-5} ${y-11}v7M${x+5} ${y-11}v7" ${G} stroke-linecap="round"/>`;
+ const lengan=(d,x)=>`<path d="${d}" fill="none" stroke="#6b5a52" stroke-width="19" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#c9ced8" stroke-width="16" stroke-linecap="round"/>${cakar(x,52)}`;
+ let tuts='';for(let b=0;b<3;b++)for(let k=0;k<10;k++)tuts+=`<rect x="${27+k*10.8+b*2}" y="${106+b*8}" width="8" height="6" rx="1.5" fill="#f8fafc"/>`;
+ const kotak=document.createElement('div');kotak.id='miko-kibor';kotak.setAttribute('aria-hidden','true');
+ kotak.innerHTML=`<svg viewBox="0 0 160 142">
+  <path d="M126 118q28 2 24-30" fill="none" stroke="#8b93a5" stroke-width="12" stroke-linecap="round"/>
+  <ellipse cx="80" cy="108" rx="48" ry="32" fill="#c9ced8" ${G}/><ellipse cx="80" cy="108" rx="26" ry="24" fill="#fff"/>
+  <path d="M42 34 40 4q8-2 30 18zM118 34l2-30q-8-2-30 18z" fill="#aab1c0" ${G} stroke-linejoin="round"/><path d="M47 27l-1-15 14 10zM113 27l1-15-14 10z" fill="#ffb3ba"/>
+  <path d="M80 17c32 0 48 18 47 38q6 8-2 13c-4 16-22 24-45 24s-41-8-45-24q-8-5-2-13c-1-20 15-38 47-38z" fill="#c9ced8" ${G}/>
+  <path d="M70 19l4 14 4-15M86 18l2 15 5-13" fill="#8b93a5"/><ellipse cx="80" cy="74" rx="24" ry="15" fill="#fff"/>
+  ${mata(62)}${mata(98)}
+  <ellipse cx="46" cy="68" rx="7" ry="4" fill="#ff8fa3" opacity=".45"/><ellipse cx="114" cy="68" rx="7" ry="4" fill="#ff8fa3" opacity=".45"/>
+  <path d="M76 66h8l-4 5z" fill="#f2708a"/><path d="M72 76q4 5 8-1q4 6 8 1" fill="none" ${G} stroke-linecap="round"/>
+  <path d="M45 72l-20-2M45 77l-18 4M115 72l20-2M115 77l18 4" stroke="#8b93a5" stroke-width="1.2" stroke-linecap="round"/>
+  <rect x="20" y="102" width="120" height="34" rx="7" fill="#1f2a44" ${G}/>${tuts}<rect x="56" y="130" width="48" height="4" rx="2" fill="#f8fafc"/>
+  <g class="turun">${cakar(36,104)}${cakar(124,104)}</g>
+  <g class="naik">${lengan('M38 100Q30 72 60 54',62)}${lengan('M122 100Q130 72 100 54',98)}</g>
+ </svg>`;
+ const css=document.createElement('style');css.textContent=`
+#miko-kibor{width:150px;margin:0 auto 4px}
+#miko-kibor svg{display:block;width:100%;overflow:visible}
+#miko-kibor .pupil{transform:translate(var(--kx,0px),var(--ky,0px));transition:transform .12s}
+#miko-kibor .naik,#miko-kibor .turun{transition:opacity .2s,transform .25s}
+#miko-kibor .naik{opacity:0;transform:translateY(34px)}
+#miko-kibor.tutup .naik{opacity:1;transform:none}
+#miko-kibor.tutup .turun{opacity:0}
+@media(prefers-reduced-motion:reduce){#miko-kibor *{transition:none!important}}`;
+ document.head.append(css);form.prepend(kotak);
+ const lirik=(x,y)=>{const r=kotak.getBoundingClientRect(),dx=x-r.left-r.width/2,dy=y-r.top-r.height*.37,j=Math.hypot(dx,dy)||1,k=Math.min(1,j/90)*3.5;
+  kotak.style.setProperty('--kx',dx/j*k+'px');kotak.style.setProperty('--ky',dy/j*k+'px')};
+ for(const ev of['pointermove','pointerdown'])document.addEventListener(ev,e=>lirik(e.clientX,e.clientY),{passive:true});
+ // saat mengetik (terutama di tablet, tanpa kursor) mata melihat ke isian
+ form.addEventListener('input',e=>{const r=e.target.getBoundingClientRect();lirik(r.left+Math.min(r.width,e.target.value.length*9),r.top+r.height/2)});
+ const atur=()=>kotak.classList.toggle('tutup',sandi.type==='password'&&(document.activeElement===sandi||!!sandi.value));
+ for(const ev of['input','change','focus','blur'])sandi.addEventListener(ev,atur);
+ new MutationObserver(atur).observe(sandi,{attributeFilter:['type']});
+ form.addEventListener('reset',()=>setTimeout(atur));
+ atur();
+})();
