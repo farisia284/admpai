@@ -595,8 +595,9 @@ el.onclick=()=>{
  const lengan=(d,x)=>`<path d="${d}" fill="none" stroke="#6b5a52" stroke-width="19" stroke-linecap="round"/><path d="${d}" fill="none" style="stroke:var(--bulu,#c9ced8)" stroke-width="16" stroke-linecap="round"/>${cakar(x,52)}`;
  const BARIS=[['1234567890⌫',0],['qwertyuiop',.5],['asdfghjkl↵',.75],['zxcvbnm,.@',1],[' ',3]],POS={};
  const tepi=y=>[26-(y-108)*.27,166+(y-108)*.27];
- let tuts='';BARIS.forEach(([huruf,geser],b)=>{const y=112+b*8,[a,z]=tepi(y+3),u=(z-a-6)/11;
-  [...huruf].forEach((c,k)=>{const w=c===' '?u*5:u,x=a+3+(geser+k)*u;POS[c]=[x+w/2,y+3];tuts+=`<rect class="tuts" data-k="${c}" x="${x+.6}" y="${y}" width="${w-1.2}" height="6.400" rx="1.500"/>`})});
+ // diputar 180°: keyboard menghadap kucing (spasi di dekat badannya, angka di dekat pengguna)
+ let tuts='';BARIS.forEach(([huruf,geser],b)=>{const y=144-b*8,[a,z]=tepi(y+3),u=(z-a-6)/11;
+  [...huruf].forEach((c,k)=>{const w=c===' '?u*5:u,x=z-3-(geser+k)*u-w;POS[c]=[x+w/2,y+3];tuts+=`<rect class="tuts" data-k="${c}" x="${x+.6}" y="${y}" width="${w-1.2}" height="6.400" rx="1.500"/>`})});
  const kotak=document.createElement('div');kotak.id='miko-kibor';kotak.tabIndex=0;kotak.setAttribute('role','button');kotak.setAttribute('aria-label','Kucing keyboard. Geser untuk memindahkan, ketuk kepala untuk mengelus, ketuk badan untuk mengubah tampilan.');
  kotak.innerHTML=`<svg viewBox="0 0 216 160" aria-hidden="true">
   <g transform="translate(16 0)"><g class="gemuk"><path d="M34 112q-30 0-24-34" fill="none" style="stroke:var(--corak,#8b93a5)" stroke-width="12" stroke-linecap="round"/>
@@ -662,7 +663,7 @@ el.onclick=()=>{
  let mx=0,my=0,klik=0;
  function gambar(){for(const n in tangan){const t=tangan[n],[sx,sy]=t.bahu;
    // telapak sedikit di atas tombol supaya tombol yang ditekan tetap terlihat
-   const[px,py]=t.kunci?[t.kunci[0],t.kunci[1]-7]:n==='ki'?POS.f.map((v,i)=>v-[0,7][i]):[198+mx,137+my-klik];
+   const[px,py]=t.kunci?[t.kunci[0],t.kunci[1]-7]:n==='ki'?POS.j.map((v,i)=>v-[0,7][i]):[198+mx,137+my-klik];
    const d=`M${sx} ${sy}Q${sx+(n==='ki'?-18:18)} ${(sy+py)/2} ${px} ${py}`;
    kotak.querySelectorAll(`.${n} .os`).forEach(p=>p.setAttribute('d',d));
    kotak.querySelector(`.${n} .telapak`).style.transform=`translate(${px}px,${py}px)`}}
