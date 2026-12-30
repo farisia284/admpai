@@ -124,40 +124,61 @@ function pasangHewan(){
 #miko .lompat{width:100%;height:100%}
 #miko .sprite{width:100%;height:100%;transition:transform .25s ease}
 #miko[data-h=kiri] .sprite{transform:scaleX(-1)}
-#miko svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 6px 8px rgba(0,0,0,.2))}
+#miko svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 4px 6px rgba(0,0,0,.18))}
 #miko .badan,#miko .ekor,#miko .telinga,#miko .mata-buka,#miko .kaki,#miko .kepala{transform-box:fill-box}
 #miko .badan{transform-origin:50% 100%}
-#miko .ekor{transform-origin:100% 100%;animation:ekor 2.6s ease-in-out infinite alternate}
+#miko .ekor{transform-origin:100% 90%;animation:ekor 2.6s ease-in-out infinite alternate}
 #miko .telinga{transform-origin:50% 100%;animation:telinga 5.5s ease-in-out infinite}
 #miko .mata-buka{transform-origin:50% 50%;animation:kedip 4.8s infinite}
-#miko .mata-tutup{display:none}
 #miko .pupil{transform:translate(var(--mx,0px),var(--my,0px));transition:transform .2s}
 #miko.tembus{opacity:.45;pointer-events:none}
 #miko .kaki{transform-origin:50% 0}
-#miko .kepala{transform-origin:50% 90%}
-#miko[data-s=jalan] .kaki-a,#miko[data-s=jalan] .kaki-b{animation:langkah .45s ease-in-out infinite alternate}
-#miko[data-s=jalan] .kaki-b,#miko[data-s=lari] .kaki-b{animation-delay:-.22s}
-#miko[data-s=lari] .kaki-a,#miko[data-s=lari] .kaki-b{animation:langkah .22s ease-in-out infinite alternate}
-#miko[data-s=duduk] .badan,#miko[data-s=bosan] .badan,#miko[data-s=lihat] .badan,#miko[data-s=jilat] .badan{transform:scale(1,.84)}
-#miko[data-s=duduk] .kaki,#miko[data-s=bosan] .kaki,#miko[data-s=lihat] .kaki,#miko[data-s=jilat] .kaki{transform:scaleY(.4)}
+#miko .kepala{transform-origin:50% 90%;transition:transform .3s ease}
+#miko[data-s=idle] .badan{animation:napas-pelan 3.2s ease-in-out infinite alternate}
+#miko[data-s=jalan] .kaki{animation:langkah .45s ease-in-out infinite alternate}
+#miko[data-s=jalan] .kaki-b,#miko[data-s=lari] .kaki-b{animation-delay:-.45s}
+#miko[data-s=jalan] .kepala{animation:angguk .45s ease-in-out infinite alternate}
+#miko[data-s=lari] .kaki{animation:derap .22s ease-in-out infinite alternate}
+#miko[data-s=lari] .lompat{animation:derap-badan .22s ease-in-out infinite alternate}
+#miko[data-s=lari] .telinga{animation:none;transform:rotate(-18deg)}
+#miko[data-s=lari] .ekor{animation-duration:.4s}
+#miko:is([data-s=duduk],[data-s=bosan],[data-s=lihat],[data-s=jilat],[data-s=ngobrol]) .pose-duduk{display:inline}
+#miko:is([data-s=duduk],[data-s=bosan],[data-s=lihat],[data-s=jilat],[data-s=ngobrol]) .belakang{display:none}
+#miko:is([data-s=duduk],[data-s=bosan],[data-s=lihat],[data-s=jilat],[data-s=ngobrol]) .badan{transform:translate(4px,-1px) rotate(-24deg) scale(.92)}
 #miko[data-s=bosan] .ekor{animation-duration:1.1s}
 #miko[data-s=lihat] .kepala{animation:tolehan 2.4s ease-in-out infinite alternate}
-#miko[data-s=jilat] .kepala{animation:jilatKepala 1.2s ease-in-out 2}
-#miko[data-s=jilat] .kaki-a{animation:angkatKaki 1.2s ease-in-out 2}
+#miko[data-s=ngobrol] .kepala{animation:tolehan 1.6s ease-in-out infinite alternate}
+#miko[data-s=ngobrol] .kaki-a:not(.belakang){animation:sapa-kaki 1s ease-in-out 2}
+#miko[data-s=jilat] .kepala{animation:jilatKepala 1.2s ease-in-out infinite}
+#miko[data-s=jilat] .kaki-a:not(.belakang){animation:angkatKaki 1.2s ease-in-out infinite}
+#miko[data-s=jilat] .lidah{display:inline}
+#miko:is([data-s=makan],[data-s=minum]) .kepala{transform:translate(4px,24px) rotate(10deg)}
+#miko[data-s=makan] .lompat{animation:kunyah .32s ease-in-out infinite}
+#miko[data-s=makan] .mata-buka,#miko[data-s=senang] .mata-buka{display:none}
+#miko[data-s=makan] .mata-senang,#miko[data-s=senang] .mata-senang{display:inline}
+#miko[data-s=minum] .lidah{display:inline;animation:jilat-air .3s steps(2,jump-none) infinite}
+#miko[data-s=main] .lompat{animation:terkam .8s cubic-bezier(.3,.7,.4,1) infinite}
+#miko[data-s=main] .kaki-a:not(.belakang){animation:sapa-kaki .4s ease-in-out infinite}
 #miko[data-s=buang] .badan{transform:scale(1.02,.7)}
+#miko[data-s=buang] .pose-duduk{display:inline}
+#miko[data-s=buang] .belakang{display:none}
+#miko[data-s=buang] .kepala{transform:translateY(6px)}
 #miko[data-s=buang] .ekor{animation:ekorTegak .6s ease-in-out infinite alternate}
-#miko[data-s=tidur] .mata-buka{display:none}
-#miko[data-s=tidur] .mata-tutup{display:inline}
-#miko[data-s=tidur] .kaki,#miko[data-s=tidur] .ekor{display:none}
-#miko .pose-tidur{display:none}
-#miko[data-s=tidur] .pose-tidur{display:inline}
-#miko[data-s=tidur] .badan{transform:translateY(8px) scale(1.08,.95);animation:napas 3s ease-in-out infinite alternate}
-#miko[data-s=tidur] .kepala{transform:translate(2px,30px) rotate(12deg)}
+#miko[data-s=tidur] .mata-buka,#miko[data-s=tidur] .kaki,#miko[data-s=tidur] .ekor,#miko[data-s=tidur] .mulut{display:none}
+#miko[data-s=tidur] :is(.mata-tutup,.pose-tidur){display:inline}
+#miko[data-s=tidur] .badan{transform:translateY(7px) scale(1.1,.95);animation:napas 3s ease-in-out infinite alternate}
+#miko[data-s=tidur] .kepala{transform:translate(2px,27px) rotate(12deg)}
 #miko[data-s=kaget] .lompat{animation:kaget .5s cubic-bezier(.2,.8,.3,1)}
 #miko[data-s=senang] .lompat{animation:lompat .6s cubic-bezier(.3,.7,.4,1) 2}
-#miko[data-s=makan] .lompat{animation:makan .3s ease-in-out 6}
-#miko[data-s=sedih] .kepala{transform:translateY(4px) rotate(10deg)}
-#miko[data-s=sedih] .sprite{filter:saturate(.5)}
+#miko[data-s=sedih] .kepala{transform:translateY(7px) rotate(12deg)}
+#miko[data-s=sedih] .telinga{animation:none;transform:rotate(-16deg)}
+#miko[data-s=sedih] .airmata{display:inline}
+#miko[data-s=sedih] .ekor{animation:none;transform:rotate(-24deg)}
+#miko .hati{display:none;position:absolute;left:52px;top:-14px;pointer-events:none;color:#f43f5e}
+#miko[data-s=senang] .hati{display:block}
+#miko .hati span{position:absolute;opacity:0;animation:zzz 1.4s ease-out infinite}
+#miko .hati span:nth-child(2){left:-14px;animation-delay:.45s;font-size:12px}
+#miko .hati span:nth-child(3){left:10px;animation-delay:.9s;font-size:14px}
 #miko .gel{position:absolute;left:50%;bottom:92px;translate:-50% 0;background:var(--solid);color:var(--ink);padding:6px 12px;border-radius:14px;font-size:.8rem;width:max-content;max-width:200px;text-align:center;box-shadow:var(--tepi);opacity:0;transition:opacity .25s;pointer-events:none}
 #miko .gel::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;background:var(--solid);transform:translateX(-50%) rotate(45deg)}
 .miko-k{position:absolute;left:0;top:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
@@ -165,7 +186,6 @@ function pasangHewan(){
 .miko-mangkuk{opacity:.7;position:absolute;left:0;top:0;width:44px;height:26px;pointer-events:none}
 .miko-mangkuk svg{width:100%;height:100%;display:block}
 .miko-kasur{opacity:.7;position:absolute;left:0;top:0;width:96px;height:36px;pointer-events:none}
-#miko .noda{display:none}
 #miko[data-kotor] .noda{display:inline}
 #miko.minggir{opacity:.35;pointer-events:none}
 .miko-bola{position:absolute;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;opacity:0;visibility:hidden}
@@ -191,10 +211,17 @@ function pasangHewan(){
 @keyframes angkatKaki{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(-25deg)}}
 @keyframes jilatKepala{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
 @keyframes tolehan{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
-@keyframes napas{to{transform:translateY(8px) scale(1.11,.9)}}
+@keyframes napas{to{transform:translateY(7px) scale(1.13,.9)}}
+@keyframes napas-pelan{to{transform:scale(1.02,1.04)}}
+@keyframes angguk{to{transform:translateY(2px)}}
+@keyframes derap{from{transform:rotate(-34deg)}to{transform:rotate(34deg)}}
+@keyframes derap-badan{to{transform:translateY(-5px) rotate(-3deg)}}
+@keyframes sapa-kaki{50%{transform:translate(4px,-6px) rotate(-55deg)}}
+@keyframes kunyah{50%{transform:translateY(1.5px)}}
+@keyframes jilat-air{50%{transform:translateY(-3px)}}
+@keyframes terkam{0%,100%{transform:translateY(0) rotate(0)}20%{transform:translateY(3px) scale(1.06,.9)}55%{transform:translateY(-18px) rotate(-10deg)}}
 @keyframes lompat{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px)}70%{transform:translateY(-4px)}}
 @keyframes kaget{0%{transform:scale(1)}35%{transform:translateY(-14px) scale(1.1,.94)}100%{transform:scale(1)}}
-@keyframes makan{50%{transform:scale(1.06,.94) translateY(2px)}}
 #miko[data-h=kiri] .zzz{left:0}
 #miko .zzz{display:none;position:absolute;left:58px;top:24px;width:30px;height:30px;pointer-events:none;font-weight:800;color:#6366f1}
 #miko[data-s=tidur] .zzz{display:block}
@@ -202,10 +229,9 @@ function pasangHewan(){
 #miko .zzz span:nth-child(2){animation-delay:.9s;font-size:15px}
 #miko .zzz span:nth-child(3){animation-delay:1.8s;font-size:18px}
 @keyframes zzz{0%{opacity:0;transform:translate(0,10px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(14px,-26px) scale(1.1)}}
-#miko .ingus{display:none;transform-box:fill-box;transform-origin:50% 0}
+#miko .ingus{transform-box:fill-box;transform-origin:50% 0}
 #miko[data-s=tidur] .ingus{display:inline;animation:ingus 3.2s ease-in-out infinite}
 @keyframes ingus{0%{transform:scale(.2);opacity:1}40%{transform:scale(1.8);opacity:1}52%{transform:scale(1.9);opacity:0}60%,100%{transform:scale(.2);opacity:0}}
-#miko .marah-g{display:none}
 #miko[data-s=marah] .marah-g{display:inline}
 #miko[data-s=marah] .lompat{animation:getar .18s linear infinite}
 #miko[data-s=marah] .ekor{animation:ekorTegak .3s ease-in-out infinite alternate}
@@ -226,27 +252,32 @@ function pasangHewan(){
  const el=document.createElement('div');el.id='miko';el.tabIndex=0;el.dataset.s='idle';el.dataset.h='kanan';
  el.setAttribute('role','button');el.setAttribute('aria-label','MIKO, kucing peliharaan. Ketuk untuk membuka panel.');
  el.innerHTML=`<div class="gel" role="status" aria-live="polite"></div><div class="lompat"><div class="sprite"><svg viewBox="0 0 100 100" aria-hidden="true">
-  <defs><radialGradient id="mk-putih" cx=".38" cy=".3" r=".75"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#d9dfea"/></radialGradient><radialGradient id="mk-oren" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fdba4d"/><stop offset="1" stop-color="#e8820c"/></radialGradient></defs>
-  <path class="ekor" d="M26 70Q6 68 10 46" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/>
-  <g class="kaki kaki-a"><rect x="30" y="74" width="8" height="17" rx="4" fill="#fff" stroke="#e2e8f0"/></g>
-  <g class="kaki kaki-b"><rect x="40" y="74" width="8" height="17" rx="4" fill="#fff" stroke="#e2e8f0"/></g>
-  <g class="kaki kaki-b"><rect x="54" y="74" width="8" height="17" rx="4" fill="#fff" stroke="#e2e8f0"/></g>
-  <g class="badan"><ellipse cx="45" cy="66" rx="26" ry="16" fill="url(#mk-putih)" stroke="#e2e8f0" stroke-width="1.2"/><ellipse cx="36" cy="60" rx="9" ry="7" fill="url(#mk-oren)" opacity=".9"/></g>
-  <g class="kaki kaki-a"><rect x="62" y="74" width="8" height="17" rx="4" fill="#fff" stroke="#e2e8f0"/></g>
-  <g class="noda" fill="#a8a29e" opacity=".75"><circle cx="30" cy="68" r="3.5"/><circle cx="50" cy="73" r="2.5"/><circle cx="55" cy="58" r="3"/></g>
-  <g class="kepala"><circle cx="68" cy="40" r="19" fill="url(#mk-putih)" stroke="#e2e8f0" stroke-width="1.2"/>
-   <ellipse cx="62" cy="28" rx="11" ry="7" fill="url(#mk-oren)" opacity=".9"/>
-   <polygon class="telinga" points="54,32 56,13 70,26" fill="#fff" stroke="#e2e8f0"/>
-   <polygon class="telinga" points="74,26 82,13 84,33" fill="#fff" stroke="#e2e8f0"/>
-   <ellipse cx="55" cy="47" rx="3.5" ry="2" fill="#fda4af" opacity=".6"/><ellipse cx="81" cy="47" rx="3.5" ry="2" fill="#fda4af" opacity=".6"/>
-   <g class="mata-buka"><ellipse cx="61.5" cy="39" rx="5.4" ry="6.4" fill="#fff" stroke="#334155" stroke-width=".8"/><g class="pupil"><ellipse cx="61.5" cy="39.6" rx="4.1" ry="5.1" fill="#b45309"/><ellipse cx="61.5" cy="39.8" rx="2.5" ry="4" fill="#111827"/><circle cx="63.0" cy="37.2" r="1.7" fill="#fff"/><circle cx="59.9" cy="42" r=".8" fill="#fff"/></g></g><g class="mata-buka"><ellipse cx="74.5" cy="39" rx="5.4" ry="6.4" fill="#fff" stroke="#334155" stroke-width=".8"/><g class="pupil"><ellipse cx="74.5" cy="39.6" rx="4.1" ry="5.1" fill="#b45309"/><ellipse cx="74.5" cy="39.8" rx="2.5" ry="4" fill="#111827"/><circle cx="76.0" cy="37.2" r="1.7" fill="#fff"/><circle cx="72.9" cy="42" r=".8" fill="#fff"/></g></g>
-   <path class="mata-tutup" d="M58 41Q62 37 66 41M70 41Q74 37 78 41" fill="none" stroke="#1f2937" stroke-width="2" stroke-linecap="round"/>
-   <path d="M67 45h3l-1.5 2z" fill="#f472b6"/>
-   <g class="ingus"><circle cx="68.5" cy="49" r="3" fill="#bfe9ff" stroke="#7dd3fc" stroke-width=".8"/></g>
-   <g class="marah-g"><path d="M57 33l8 4M79 33l-8 4" fill="none" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/><path d="M62 50q3-3 6 0" fill="none" stroke="#1f2937" stroke-width="1.6" stroke-linecap="round"/></g>
-   <path d="M60 47q3 2 5-1M69 46q3 3 6 0" fill="none" stroke="#94a3b8" stroke-width="1" stroke-linecap="round"/>
+  <defs><radialGradient id="mk-putih" cx=".38" cy=".28" r=".8"><stop offset=".5" stop-color="#fff"/><stop offset=".85" stop-color="#f4ece6"/><stop offset="1" stop-color="#dccfca"/></radialGradient><radialGradient id="mk-oren" cx=".35" cy=".28" r=".85"><stop offset="0" stop-color="#ffc56e"/><stop offset=".65" stop-color="#f59325"/><stop offset="1" stop-color="#d96f0a"/></radialGradient><radialGradient id="mk-iris" cx=".5" cy=".75" r=".7"><stop offset="0" stop-color="#f2b33d"/><stop offset="1" stop-color="#7a3d0c"/></radialGradient></defs>
+  <ellipse class="bayang" cx="50" cy="93" rx="30" ry="4" fill="#000" opacity=".16"/>
+  <g class="ekor" fill="none" stroke-linecap="round"><path d="M27 70C8 74 4 58 14 44" stroke="#b98a6a" stroke-width="10.6"/><path d="M27 70C8 74 4 58 14 44" stroke="#f59325" stroke-width="8"/><path d="M10 52q4 2 8 0M9 62q5 0 8-4" stroke="#d96f0a" stroke-width="2"/><path d="M13 45.5 14 44" stroke="#fff" stroke-width="7"/></g>
+  <g class="kaki kaki-a belakang"><path d="M30 74h9v13q0 5-4.5 5t-4.5-5z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M33 89v3M36 89v3" stroke="#b98a6a" stroke-width=".7"/></g><g class="kaki kaki-b belakang"><path d="M40 74h9v13q0 5-4.5 5t-4.5-5z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M43 89v3M46 89v3" stroke="#b98a6a" stroke-width=".7"/></g><g class="kaki kaki-b"><path d="M52 74h9v13q0 5-4.5 5t-4.5-5z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M55 89v3M58 89v3" stroke="#b98a6a" stroke-width=".7"/></g>
+  <g class="badan"><ellipse cx="44" cy="68" rx="23" ry="15.5" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M26 60q8-9 21-7q1 9-9 12q-9 1-12-5z" fill="url(#mk-oren)"/><path d="M58 62q7 4 6 12l-4-2-1 5-4-4-3 4q-1-10 6-15z" fill="#fff"/></g>
+  <g class="pose-duduk" display="none"><ellipse cx="33" cy="80" rx="13" ry="11" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M22 77q4-10 16-7q-2 8-16 7z" fill="url(#mk-oren)"/><ellipse cx="42" cy="90" rx="8" ry="3.6" fill="#fff" stroke="#b98a6a" stroke-width="1.3"/></g>
+  <g class="kaki kaki-a"><path d="M61 74h9v13q0 5-4.5 5t-4.5-5z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3"/><path d="M64 89v3M67 89v3" stroke="#b98a6a" stroke-width=".7"/></g>
+  <g class="noda" display="none" fill="#a8a29e" opacity=".75"><circle cx="30" cy="68" r="3.5"/><circle cx="49" cy="76" r="2.5"/><circle cx="56" cy="62" r="3"/></g>
+  <g class="kepala">
+   <g class="telinga"><path d="M47 32Q46 12 50 9Q55 9 66 23z" fill="url(#mk-oren)" stroke="#b98a6a" stroke-width="1.3" stroke-linejoin="round"/><path d="M50 27l1-12 10 9z" fill="#ffb3ba"/></g>
+   <g class="telinga"><path d="M72 22Q83 9 87 10Q90 13 88 33z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3" stroke-linejoin="round"/><path d="M76 23l9-8 1 13z" fill="#ffb3ba"/></g>
+   <path d="M68 18C83 18 92 28 91 39Q96 46 90 49Q88 62 68 62Q48 62 45 50Q39 46 44 39C43 28 53 18 68 18Z" fill="url(#mk-putih)" stroke="#b98a6a" stroke-width="1.3" stroke-linejoin="round"/>
+   <path d="M67 18.5C53 18 44 27 44.500 37Q55 39 61 31Q67 27 67 18.5Z" fill="url(#mk-oren)"/><path d="M76 20q9 3 12 11q-8 1-12-4z" fill="url(#mk-oren)"/>
+   <ellipse cx="50.5" cy="50" rx="4.4" ry="2.6" fill="#ff8fa3" opacity=".5"/><ellipse cx="85" cy="50" rx="4.4" ry="2.6" fill="#ff8fa3" opacity=".5"/>
+   <g class="mata-buka"><ellipse cx="59" cy="40" rx="6.4" ry="7.6" fill="#fff" stroke="#5b3a29" stroke-width="1"/><g class="pupil"><ellipse cx="59" cy="40.6" rx="5" ry="6.2" fill="url(#mk-iris)"/><ellipse cx="59" cy="40.8" rx="2.9" ry="4.4" fill="#1c1210"/><circle cx="60.9" cy="37.4" r="2.1" fill="#fff"/><circle cx="57" cy="43.6" r="1" fill="#fff"/></g><path d="M52.4 37q6.6-7 13.2 0" fill="none" stroke="#5b3a29" stroke-width="1.6" stroke-linecap="round"/></g><g class="mata-buka"><ellipse cx="77" cy="40" rx="6.4" ry="7.6" fill="#fff" stroke="#5b3a29" stroke-width="1"/><g class="pupil"><ellipse cx="77" cy="40.6" rx="5" ry="6.2" fill="url(#mk-iris)"/><ellipse cx="77" cy="40.8" rx="2.9" ry="4.4" fill="#1c1210"/><circle cx="78.9" cy="37.4" r="2.1" fill="#fff"/><circle cx="75" cy="43.6" r="1" fill="#fff"/></g><path d="M70.4 37q6.6-7 13.2 0" fill="none" stroke="#5b3a29" stroke-width="1.6" stroke-linecap="round"/></g>
+   <path class="mata-tutup" display="none" d="M53 42q6 5 12 0M71 42q6 5 12 0" fill="none" stroke="#3b2418" stroke-width="2.2" stroke-linecap="round"/>
+   <path class="mata-senang" display="none" d="M53 43q6-7 12 0M71 43q6-7 12 0" fill="none" stroke="#3b2418" stroke-width="2.4" stroke-linecap="round"/>
+   <path d="M65.8 48.5h4.4l-2.2 2.6z" fill="#f2708a"/>
+   <path class="mulut" d="M63 53q2.5 2.6 5-.6q2.500 3.200 5 .600" fill="none" stroke="#8a5a44" stroke-width="1.2" stroke-linecap="round"/>
+   <path class="lidah" display="none" d="M65.5 54h5v4q-2.5 3-5 0z" fill="#ff7d96"/>
+   <path class="airmata" display="none" d="M53 47q-3 5 0 7q3-2 0-7z" fill="#7dd3fc"/>
+   <g class="ingus" display="none"><circle cx="71" cy="54" r="3" fill="#bfe9ff" stroke="#7dd3fc" stroke-width=".8"/></g>
+   <g class="marah-g" display="none"><path d="M53 30l11 5M83 30l-11 5" fill="none" stroke="#3b2418" stroke-width="2.6" stroke-linecap="round"/><path d="M63 56q5-4 10 0" fill="none" stroke="#3b2418" stroke-width="1.6" stroke-linecap="round"/></g>
+   <path d="M53 51l-11-2M53 54l-10 2M83 51l11-2M83 54l10 2" stroke="#b9a497" stroke-width=".8" stroke-linecap="round"/>
   </g>
-  <g class="pose-tidur" stroke="#e2e8f0"><path d="M20 72Q6 92 36 90Q50 90 56 87" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/><ellipse cx="66" cy="89" rx="6" ry="3.5" fill="#fff"/><ellipse cx="80" cy="89" rx="6" ry="3.5" fill="#fff"/></g></svg></div></div><div class="zzz" aria-hidden="true"><span>Z</span><span>Z</span><span>Z</span></div>`;
+  <g class="pose-tidur" display="none"><path d="M20 74Q6 93 36 91Q50 91 56 88" fill="none" stroke="#f59325" stroke-width="8" stroke-linecap="round"/><ellipse cx="64" cy="90" rx="6" ry="3.5" fill="#fff" stroke="#b98a6a" stroke-width="1.3"/><ellipse cx="80" cy="90" rx="6" ry="3.5" fill="#fff" stroke="#b98a6a" stroke-width="1.3"/></g></svg></div></div><div class="hati" aria-hidden="true"><span>♥</span><span>♥</span><span>♥</span></div><div class="zzz" aria-hidden="true"><span>Z</span><span>Z</span><span>Z</span></div>`;
  const mangkukMakan=document.createElement('div');mangkukMakan.className='miko-mangkuk';
  const mangkukMinum=document.createElement('div');mangkukMinum.className='miko-mangkuk';
  const kasur=document.createElement('div');kasur.className='miko-kasur';kasur.innerHTML=KASUR;
@@ -261,10 +292,10 @@ function pasangHewan(){
  // cari tempat kosong; kalau layar penuh, menepi ke pojok kanan bawah
  const titikAcak=()=>{const[kiri,kanan,atas,bawah]=bidang();for(let i=0;i<15;i++){const x=acak(kiri,kanan),y=acak(atas,bawah);if(!tutupi(x,y))return[x,y]}return[kanan,bawah]};
  // posisi mangkuk: makan di kiri bawah, minum di sebelahnya. Kucing berdiri di depan mangkuk
- const posMangkuk=()=>{const[kiri,,,bawah]=bidang();mangkukMakan.style.transform=`translate(${kiri+30}px,${bawah+66}px)`;mangkukMinum.style.transform=`translate(${kiri+84}px,${bawah+66}px)`;kasur.style.transform=`translate(${kiri+138}px,${bawah+60}px)`};
+ const posMangkuk=()=>{const[kiri,,,bawah]=bidang();mangkukMakan.style.transform=`translate(${kiri+46}px,${bawah+64}px)`;mangkukMinum.style.transform=`translate(${kiri+102}px,${bawah+64}px)`;kasur.style.transform=`translate(${kiri+158}px,${bawah+60}px)`};
  const titikMakan=()=>{const[kiri,,,bawah]=bidang();return[kiri+10,bawah]};
- const titikMinum=()=>{const[kiri,,,bawah]=bidang();return[kiri+64,bawah]};
- const titikKasur=()=>{const[kiri,,,bawah]=bidang();return[kiri+144,bawah]};
+ const titikMinum=()=>{const[kiri,,,bawah]=bidang();return[kiri+66,bawah]};
+ const titikKasur=()=>{const[kiri,,,bawah]=bidang();return[kiri+164,bawah]};
  // apakah kucing di (x,y) menutupi tombol, isian, atau tabel
  const tutupi=(x,y)=>menutupi(x,y,84,'button,input,select,textarea,a,label,summary,table,td,th');
  const menutupi=(x,y,u,sel)=>[[.5,.36],[.2,.6],[.8,.6],[.5,.85]].some(([dx,dy])=>document.elementsFromPoint(x+dx*u,y+dy*u).some(e=>!hewan.contains(e)&&e.matches(sel)));
@@ -292,7 +323,7 @@ function pasangHewan(){
  // panel interaksi dan gelembung kata
  const panel=document.createElement('div');panel.id='miko-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Panel MIKO');
  panel.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-  <div style="display:flex;gap:10px;align-items:center"><div class="ava">${$('#miko svg').outerHTML}</div><div><b>MIKO</b><br><small style="color:var(--mut)">Kucing SAHABA</small></div></div>
+  <div style="display:flex;gap:10px;align-items:center"><div class="ava">${$('#miko svg').outerHTML.replace('0 0 100 100','36 6 64 64')}</div><div><b>MIKO</b><br><small style="color:var(--mut)">Kucing SAHABA</small></div></div>
   <button type="button" class="sec ico" data-tutup aria-label="Tutup panel">×</button></div>
  <input id="miko-cari" type="search" placeholder="Cari menu cepat" aria-label="Cari menu cepat" autocomplete="off" style="margin-top:10px"><div id="miko-hasil" class="pil" aria-live="polite"></div>
  <div id="miko-bar"></div>
@@ -308,7 +339,7 @@ function pasangHewan(){
  <div id="miko-jawab" role="status" aria-live="polite" style="margin-top:8px;font-size:.88rem"></div>`;
  hewan.append(panel);
  const panelBar=()=>{$('#miko-bar',panel).innerHTML=LABEL.map(([k,l])=>`<div style="margin-top:6px"><div style="display:flex;justify-content:space-between;font-size:.8rem"><span>${l}</span><b>${M[k]}%</b></div><div class="bar"><i style="width:${M[k]}%"></i></div></div>`).join('')};
- const panelBuka=()=>{panelBar();panel.classList.add('buka')},panelTutup=()=>panel.classList.remove('buka');
+ const panelBuka=()=>{panelBar();panel.classList.add('buka')},panelTutup=()=>{panel.classList.remove('buka');if(el.dataset.s==='ngobrol')gaya('idle')};
  const bubble=txt=>{gel.textContent=txt;gel.style.marginLeft='0px';const r=gel.getBoundingClientRect();gel.style.marginLeft=Math.max(8-r.left,0)+Math.min(innerWidth-8-r.right,0)+'px';gel.style.opacity=1;clearTimeout(bubble.t);bubble.t=setTimeout(()=>gel.style.opacity=0,2600)};
  const tekan=(e,f)=>{e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}};
  const gambarKotoran=()=>{$$('.miko-k',hewan).forEach(e=>e.remove());M.kx.forEach(k=>{const d=document.createElement('div');d.className='miko-k';d.innerHTML=SAMPAH;d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Kotoran MIKO. Ketuk untuk membersihkan.');
@@ -320,8 +351,8 @@ function pasangHewan(){
  // perilaku: jalan, diam, kegiatan, bola, dan kursor
  let sibuk=false,t,tg,terakhir=Date.now(),kursor=null,kursorAt=0;
  document.addEventListener('pointerdown',()=>{terakhir=Date.now()},{passive:true});
- const lirik=e=>{const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/3,j=Math.hypot(dx,dy)||1;
-  el.style.setProperty('--mx',(el.dataset.h==='kiri'?-1:1)*dx/j*1.4+'px');el.style.setProperty('--my',dy/j*1.4+'px')};
+ let rafLirik=0;const lirik=e=>{if(rafLirik)return;rafLirik=requestAnimationFrame(()=>{rafLirik=0;const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/3,j=Math.hypot(dx,dy)||1;
+  el.style.setProperty('--mx',(el.dataset.h==='kiri'?-1:1)*dx/j*1.4+'px');el.style.setProperty('--my',dy/j*1.4+'px')})};
  document.addEventListener('pointerdown',lirik,{passive:true});
  document.addEventListener('pointermove',e=>{kursor=[e.clientX,e.clientY];kursorAt=Date.now();lirik(e)},{passive:true});
  const jeda=()=>{clearTimeout(t);t=setTimeout(aksi,acak(2500,6000))};
@@ -333,7 +364,7 @@ function pasangHewan(){
   const[kiri,kanan,atas,bawah]=bidang(),x=Math.min(kanan,Math.max(kiri,tx)),y=Math.min(bawah,Math.max(atas,ty)),[cx,cy]=posisi(),jarak=Math.hypot(x-cx,y-cy);
   const lanjut=()=>{if(selesai)return selesai();sibuk=false;gaya('idle');jeda()};
   if(jarak<24||diam.matches){lanjut();return false}
-  const lari=Math.random()<.2,kali=M.senang>70?1.25:M.senang<30?.8:1,ms=jarak/((lari?150:55)*kali)*1000;
+  const lari=Math.random()<(M.senang>70?.45:M.energi<40?0:.2),kali=M.senang>70?1.25:M.senang<30?.8:1,ms=jarak/((lari?150:55)*kali)*1000;
   el.dataset.h=x<cx?'kiri':'kanan';gaya(lari?'lari':'jalan');sibuk=true;
   tata(x,y,ms);clearTimeout(t);t=setTimeout(lanjut,ms+80);return true;
  }
@@ -346,7 +377,7 @@ function pasangHewan(){
   ke(bx-30,by-40,()=>{
    const[kiri,kanan,atas,bawah]=bidang();
    const nx=Math.min(kanan,Math.max(kiri,bx+acak(-110,110))),ny=Math.min(bawah,Math.max(atas,by+acak(-70,70)));
-   sibuk=true;taruhBola(nx,ny,700);t=setTimeout(()=>kejar(n-1,nx,ny),800);
+   sibuk=true;gaya('main');taruhBola(nx,ny,700);t=setTimeout(()=>kejar(n-1,nx,ny),800);
   });
  }
  function main(){
@@ -385,11 +416,12 @@ function pasangHewan(){
   t=setTimeout(()=>{gaya('senang');bubble(pilih(['Purr... purr... nyaman sekali!','Wah! Ayo! Aku siap mengejar bola!','Yeay! Terima kasih sudah menyapa!']));t=setTimeout(()=>{sibuk=false;gaya('idle');jeda()},1600)},600);
  }
  function makan(j){berhenti();const[x,y]=titikMakan();ke(x,y,()=>{gaya('makan');beri(MAKAN[j]);beri({sayang:3});bubble(pilih(['Nyam nyam!','Enak sekali!','Makasih makanannya!'])); clearTimeout(t);sibuk=true;t=setTimeout(()=>{if(M.kenyang<85){sibuk=false;gaya('idle');return jeda()}bubble(pilih(['Kenyang... aku rebahan dulu ya.','Perutku penuh, purr...']));gaya('senang');t=setTimeout(()=>{sibuk=false;tahan('duduk',8000)},1300)},2600)})}
- function minum(){berhenti();const[x,y]=titikMinum();ke(x,y,()=>{gaya('makan');beri({energi:5});bubble('Glek glek, segar!');tahan('makan',2000)})}
+ function minum(){berhenti();const[x,y]=titikMinum();ke(x,y,()=>{beri({energi:5});bubble('Glek glek, segar!');tahan('minum',2600)})}
  function aksi(){
   if(sibuk)return;
   if(document.hidden||hewan.classList.contains('sembunyi'))return jeda();
   const rata=(M.kenyang+M.senang+M.energi+M.bersih+M.sayang)/5,r=Math.random();
+  if(panel.classList.contains('buka')){gaya('ngobrol');return jeda()} // diam menemani selama panel terbuka
   if(diam.matches)return tahan(M.energi<30?'tidur':'duduk',acak(5000,10000));
   if(tutupi(...posisi())){const[x,y]=titikAcak();return ke(x,y)}
   if(M.bersih<30&&r<.3){bubble(pilih(['Ih, buluku lengket...','Aku gatal, bersihkan dong.']));return tahan('jilat',3000)}
