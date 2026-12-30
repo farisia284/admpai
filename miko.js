@@ -1,0 +1,527 @@
+/* MIKO, asisten dan kucing virtual SAHABA. © 2026 Salman Alfarisi, S.Pd.
+   Konsep (state machine, gerak mandiri, latar transparan) terinspirasi KuroCat (MIT), tanpa menyalin kode atau asetnya.
+   Memakai fungsi global dari index.html: $, $$, st, sb, q, all, go, NAV, esc, rn, toast. */
+/* MIKO, kucing virtual: karakter, kebutuhan, perilaku, mangkuk, kotoran, bola, panel, dan tanya jawab app. */
+// --- cari menu ---
+const CARI_STOP=['saya','mau','ingin','cari','buka','di','mana','ke','menu','tolong','bagaimana','cara','apa','fungsi','ini','itu','untuk','tombol','halaman','gimana','langkah','bisa','aku','kamu','data','kegunaan','gunanya','fitur','miko'];
+const normal=teks=>teks.toLowerCase().split(/[^a-z0-9]+/).filter(k=>k.length>1&&!CARI_STOP.includes(k));
+const daftarMenu=()=>[['dashboard','Home',''],...NAV.flatMap(([g,,a])=>a.map(([k,l])=>[k,l,g]))];
+const MENU_SINONIM={dashboard:'beranda home utama',presensi:'absen absensi hadir kehadiran',siswa:'data siswa murid',kelas:'rombel daftar kelas',jurnal:'journal jurnal harian mengajar',catatan:'catat perilaku poin',jadwal:'jadwal pelajaran jam mengajar',kalender:'kalender tanggal libur agenda',nilai:'penilaian input nilai isi nilai',jenis:'jenis penilaian bobot komponen',capaian:'deskripsi capaian rapor',atp:'alur tujuan pembelajaran tp',prota:'program tahunan',promes:'program semester',kktp:'kriteria ketercapaian tujuan',rpm:'rencana pembelajaran mendalam modul ajar',rangkuman:'rangkuman materi',lkpd:'lembar kerja peserta didik',asesmen:'soal ulangan ujian asesmen',remedial:'remedial pengayaan',cetak:'laporan pdf cetak rapor buku absen',hafalan:'hafalan surat pendek',adzan:'adzan iqomah jadwal',kebersihan:'piket kebersihan musolla',sekolah:'pengaturan sekolah profil guru nip kkm semester sandi',cadangan:'backup cadangan pulihkan data',alat:'rolet kelompok acak'};
+function cariMenu(teks){
+ const kata=normal(teks);
+ // cocok per awal kata, supaya "an" atau "ran" tidak nyangkut di tengah kata lain
+ return daftarMenu().map(([k,l,g])=>{const isi=(l+' '+(MENU_SINONIM[k]||'')).toLowerCase().split(/[^a-z0-9]+/);
+  return[k,l,g,kata.filter(w=>isi.some(x=>x===w||(w.length>2&&x.startsWith(w)))).length]})
+  .filter(x=>x[3]>0).sort((a,b)=>b[3]-a[3]);
+}
+// jawaban langkah demi langkah dari alur yang benar-benar ada di aplikasi
+const FAQ=[
+ {k:['impor','import','excel'],menu:'siswa',t:'Buka Siswa, lalu ketuk Import Excel. Ketuk Unduh Template dulu. Kolom: Nama, NISN, JK (L/P), dan Kelas yang sama persis dengan nama kelas.'},
+ {k:['tambah','siswa','manual'],menu:'siswa',t:'Buka Siswa, lalu ketuk + Tambah Siswa. Isi nama, pilih kelas, lalu Simpan.'},
+ {k:['input','isi','nilai','penilaian'],menu:'nilai',t:'Buka Penilaian > Input Nilai. Pilih kelas dan komponen, ketuk Tampilkan Form Nilai, isi angka 0 sampai 100, lalu Simpan Nilai.'},
+ {k:['semester','ganti','tahun','pelajaran','periode'],menu:'dashboard',t:'Di Home, ubah Tahun pelajaran dan Semester di bagian atas. Data ikut periode yang dipilih.'},
+ {k:['atp','alur','tujuan','tp'],menu:'atp',t:'Buka Administrasi > ATP. Ketuk + Tambah TP untuk satu tujuan, atau Impor ATP untuk file Word atau Excel.'},
+ {k:['presensi','absen','absensi','hadir'],menu:'presensi',t:'Buka Kelas > Presensi, lalu pilih kelas dan tanggal. Semua otomatis Hadir. Ubah yang Izin, Sakit, atau Alpa, lalu ketuk Simpan Presensi.'},
+ {k:['jurnal','mengajar'],menu:'jurnal',t:'Buka Kelas > Jurnal Harian, lalu ketuk + Tambah Jurnal. Isi materi, lalu Simpan Jurnal.'},
+ {k:['laporan','cetak','pdf','rapor','buku'],menu:'cetak',t:'Buka Administrasi > Laporan & PDF. Pilih dokumen dan semester, lalu ketuk Cetak / simpan PDF.'},
+ {k:['cadangan','backup','pulihkan'],menu:'cadangan',t:'Buka Lainnya > Cadangan & Pulihkan. Ketuk Unduh Cadangan untuk menyimpan semua data ke satu file.'},
+ {k:['jadwal','pelajaran'],menu:'jadwal',t:'Buka Kelas > Jadwal Pelajaran, lalu ketuk + Tambah Jadwal di hari yang dituju.'},
+ {k:['kkm','kriteria'],menu:'sekolah',t:'KKM diatur di Lainnya > Pengaturan Sekolah. Bisa juga diubah di grafik Home.'},
+ {k:['kata','sandi','password'],menu:'sekolah',t:'Buka Lainnya > Pengaturan Sekolah, lalu isi Ganti kata sandi di bagian bawah.'},
+ {k:['kelas','tambah'],menu:'kelas',t:'Buka Kelas > Daftar Kelas, lalu ketuk + Tambah Kelas dan isi nama, misalnya 1A.'},
+ {k:['hafalan','hafal','surat'],menu:'hafalan',t:'Buka Musolla > Hafalan Surat Pendek. Pilih kelas dan surat, lalu ketuk A, B, atau C pada tiap siswa.'}
+];
+// menu yang cocok ikut menentukan: satu kata umum ("tambah") tidak boleh melompat ke topik lain
+function cariFaq(tk){
+ const cocok=cariMenu(tk.join(' ')).map(x=>x[0]);let best=null,skor=0;
+ for(const f of FAQ){const n=f.k.filter(w=>tk.includes(w)).length,pas=cocok.includes(f.menu);
+  if(!n||(n<2&&cocok.length&&!pas))continue;
+  const v=n+(pas?.5:0);if(v>skor){skor=v;best=f}}
+ return [best,skor];
+}
+const FUNGSI={
+ dashboard:'Ringkasan harian: jadwal hari ini, grafik nilai, siswa yang perlu perhatian, serta pilihan tahun pelajaran dan semester.',
+ presensi:'Mencatat kehadiran per kelas dan tanggal, plus rekap bulanan.',
+ siswa:'Menambah, mengubah, mencari, dan mengimpor data siswa dari Excel.',
+ kelas:'Membuat dan mengubah kelas, melihat siswanya, dan menaikkan kelas.',
+ jurnal:'Mencatat materi mengajar harian dan mencetak laporannya.',
+ catatan:'Mencatat perilaku dan poin siswa.',
+ jadwal:'Menyusun jadwal pelajaran per hari.',
+ alat:'Rolet acak siswa dan pembagian kelompok.',
+ nilai:'Mengisi nilai per komponen, impor dari Excel, dan melihat leger.',
+ jenis:'Mengatur komponen penilaian dan bobotnya.',
+ capaian:'Membuat deskripsi capaian rapor otomatis dari nilai, bisa disunting.',
+ atp:'Menyusun Alur Tujuan Pembelajaran, bisa diimpor atau ditambah satu per satu.',
+ prota:'Program Tahunan yang disusun dari ATP.',
+ promes:'Program Semester: pembagian JP ke minggu efektif.',
+ kktp:'Kriteria Ketercapaian Tujuan Pembelajaran dan interval nilainya.',
+ rpm:'Menyimpan dan mencetak Rencana Pembelajaran Mendalam per bab.',
+ rangkuman:'Menyimpan dan mencetak rangkuman materi per bab.',
+ lkpd:'Menyimpan dan mencetak Lembar Kerja Peserta Didik per bab.',
+ asesmen:'Menyimpan dan mencetak soal ulangan beserta kunci jawaban.',
+ remedial:'Program remedial dan pengayaan per bab.',
+ cetak:'Mencetak buku absensi, rekap presensi, leger nilai, dan jurnal ke PDF.',
+ hafalan:'Menilai hafalan surat pendek (A, B, C) dan mencetak rekapnya.',
+ adzan:'Jadwal giliran adzan dan iqomah siswa.',
+ kebersihan:'Jadwal piket kebersihan musolla.',
+ kalender:'Kalender pendidikan: agenda dan hari libur.',
+ sekolah:'Data guru, sekolah, kepala sekolah, KKM, semester aktif, dan ganti kata sandi.',
+ cadangan:'Mengunduh cadangan semua data dan memulihkannya.'
+};
+// fungsi tombol: [label persis di layar, menu, penjelasan]
+const TOMBOL=[
+ ['Simpan Presensi','presensi','menyimpan status hadir semua siswa pada tanggal yang dipilih'],
+ ['Tampilkan Form Nilai','nilai','membuka isian nilai untuk kelas dan komponen yang dipilih'],
+ ['Simpan Nilai','nilai','menyimpan angka yang diisi'],
+ ['Unduh Template Nilai','nilai','mengunduh Excel kosong untuk diisi lalu diimpor'],
+ ['Import Nilai','nilai','memasukkan nilai dari Excel'],
+ ['Import Excel','siswa','memasukkan banyak siswa sekaligus dari Excel'],
+ ['Tambah Siswa','siswa','menambah satu siswa'],
+ ['Tambah Kelas','kelas','membuat kelas baru'],
+ ['Naik Kelas','kelas','menyalin siswa terpilih ke kelas tahun pelajaran berikutnya'],
+ ['Tambah Jadwal','jadwal','menambah jam pelajaran'],
+ ['Sinkron Libur','kalender','menambahkan hari libur nasional yang belum ada'],
+ ['Impor Kalender','kalender','memasukkan agenda dari file Excel atau CSV'],
+ ['Tambah Agenda','kalender','mencatat agenda atau libur'],
+ ['Tambah Penilaian','jenis','menambah komponen nilai dan bobotnya'],
+ ['Impor ATP','atp','memasukkan ATP dari Word atau Excel'],
+ ['Tambah TP','atp','menambah satu tujuan pembelajaran'],
+ ['Impor Word','rpm','memasukkan dokumen dari file Word (.docx)'],
+ ['Cetak Ulangan','asesmen','mencetak lembar soal saja, tanpa kunci'],
+ ['Cetak Administrasi','asesmen','mencetak dokumen lengkap untuk administrasi guru'],
+ ['Hapus Semua','atp','menghapus data menu itu; cadangan diunduh dulu'],
+ ['Buat ulang dari nilai','capaian','mengganti deskripsi capaian dengan kalimat baru dari nilai'],
+ ['Unduh Excel rapor','capaian','mengunduh nilai akhir dan deskripsi ke Excel'],
+ ['Tambah Jurnal','jurnal','mencatat jurnal mengajar'],
+ ['Unduh Cadangan','cadangan','menyimpan semua data ke satu file'],
+ ['Atur ulang','alat','memasukkan kembali semua nama ke rolet']
+];
+const cariTombol=teks=>{const t=teks.toLowerCase().replace(/impor\b/g,'import');
+ return TOMBOL.filter(([l])=>t.includes(l.toLowerCase().replace(/impor\b/g,'import'))).sort((a,b)=>b[0].length-a[0].length)[0]};
+// obrolan ringan: hanya bila seluruh kalimat memang cuma sapaan
+const OBROLAN=[
+ [/^(halo|hallo|hai|hei|hi|assalamu\S*|selamat (pagi|siang|sore|malam)|pagi|siang|sore)( miko)?$/,['Meong! Hai juga! Mau cari menu atau siswa?','Halo! Aku siap bantu. Coba tanya "cara input nilai".']],
+ [/^(terima ?kasih|makasih|thanks)( miko| ya)?$/,['Sama-sama! Purr...','Senang bisa bantu, meong!']],
+ [/^(siapa (kamu|namamu)|kamu siapa)$/,['Aku MIKO, kucing SAHABA. Aku bisa carikan menu dan data siswa.']],
+ [/^(apa kabar|lagi apa)( miko)?$/,['Baik! Lagi mengawasi mangkukku.','Sehat, meong. Kamu sendiri semangat ya!']],
+ [/^(lucu|pintar|anak pintar|good)( banget| sekali| miko)?$/,['Purr... jadi malu.','Hehe, elus lagi dong!']]
+];
+const obrolan=teks=>{const t=teks.toLowerCase().replace(/[^a-z' ]+/g,' ').replace(/\s+/g,' ').trim(),o=OBROLAN.find(([r])=>r.test(t));return o?o[1]:null};
+// --- kucing ---
+const MAKAN={'Dry food':{kenyang:20},'Wet food':{kenyang:30,senang:5},'Fish treat':{kenyang:15,senang:10},'Special treat':{kenyang:25,senang:15,sayang:5}};
+const MINTA=['Meong... perutku mulai keroncongan nih. Ada makanan?','Meong... mangkuknya kosong nih.'];
+const LABEL=[['kenyang','Kenyang'],['senang','Senang'],['energi','Energi'],['bersih','Bersih'],['sayang','Sayang']];
+const SAMPAH='<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M3 15h18c2 0 3-3 1-5-2-1-1-4-4-4-1-3-5-4-7-2-3-1-6 1-6 4-3 0-4 3-2 7z" fill="#a16207"/></svg>';
+const BOLA='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#f97316"/><path d="M3 20h34M20 3c-6 8-6 26 0 34M20 3c6 8 6 26 0 34" stroke="#fff" stroke-width="2.2" fill="none"/><circle cx="13" cy="12" r="4" fill="#fff" opacity=".35"/></svg>';
+const MANGKUK_MAKAN=k=>`<svg viewBox="0 0 44 26" aria-hidden="true"><path d="M2 8h40c0 10-8 17-20 17S2 18 2 8z" fill="#059669"/><ellipse cx="22" cy="8" rx="20" ry="4" fill="#6ee7b7"/>${k?'<circle cx="14" cy="7" r="2" fill="#a16207"/><circle cx="22" cy="6" r="2" fill="#a16207"/><circle cx="30" cy="7" r="2" fill="#a16207"/>':''}</svg>`;
+const KASUR='<svg viewBox="0 0 96 36" aria-hidden="true"><ellipse cx="48" cy="22" rx="46" ry="13" fill="#047857"/><ellipse cx="48" cy="19" rx="36" ry="9" fill="#a7f3d0"/></svg>';
+const MANGKUK_MINUM='<svg viewBox="0 0 44 26" aria-hidden="true"><path d="M2 8h40c0 10-8 17-20 17S2 18 2 8z" fill="#0284c7"/><ellipse cx="22" cy="8" rx="20" ry="4" fill="#7dd3fc"/></svg>';
+function pasangHewan(){
+ if($('#miko'))return;
+ const cssEl=document.createElement('style');cssEl.id='miko-css';cssEl.textContent=`
+#hewan{position:fixed;left:0;top:0;z-index:6;width:0;height:0}
+#miko{position:absolute;left:0;top:0;width:84px;height:84px;cursor:pointer;will-change:transform;touch-action:manipulation}
+#miko .lompat{width:100%;height:100%}
+#miko .sprite{width:100%;height:100%;transition:transform .25s ease}
+#miko[data-h=kiri] .sprite{transform:scaleX(-1)}
+#miko svg{width:100%;height:100%;overflow:visible;display:block;filter:drop-shadow(0 6px 8px rgba(0,0,0,.2))}
+#miko .badan,#miko .ekor,#miko .telinga,#miko .mata-buka,#miko .kaki,#miko .kepala{transform-box:fill-box}
+#miko .badan{transform-origin:50% 100%}
+#miko .ekor{transform-origin:100% 100%;animation:ekor 2.6s ease-in-out infinite alternate}
+#miko .telinga{transform-origin:50% 100%;animation:telinga 5.5s ease-in-out infinite}
+#miko .mata-buka{transform-origin:50% 50%;animation:kedip 4.8s infinite}
+#miko .mata-tutup{display:none}
+#miko .pupil{transform:translate(var(--mx,0px),var(--my,0px));transition:transform .2s}
+#miko.tembus{opacity:.45;pointer-events:none}
+#miko .kaki{transform-origin:50% 0}
+#miko .kepala{transform-origin:50% 90%}
+#miko[data-s=jalan] .kaki-a,#miko[data-s=jalan] .kaki-b{animation:langkah .45s ease-in-out infinite alternate}
+#miko[data-s=jalan] .kaki-b,#miko[data-s=lari] .kaki-b{animation-delay:-.22s}
+#miko[data-s=lari] .kaki-a,#miko[data-s=lari] .kaki-b{animation:langkah .22s ease-in-out infinite alternate}
+#miko[data-s=duduk] .badan,#miko[data-s=bosan] .badan,#miko[data-s=lihat] .badan,#miko[data-s=jilat] .badan{transform:scale(1,.84)}
+#miko[data-s=duduk] .kaki,#miko[data-s=bosan] .kaki,#miko[data-s=lihat] .kaki,#miko[data-s=jilat] .kaki{transform:scaleY(.4)}
+#miko[data-s=bosan] .ekor{animation-duration:1.1s}
+#miko[data-s=lihat] .kepala{animation:tolehan 2.4s ease-in-out infinite alternate}
+#miko[data-s=jilat] .kepala{animation:jilatKepala 1.2s ease-in-out 2}
+#miko[data-s=jilat] .kaki-a{animation:angkatKaki 1.2s ease-in-out 2}
+#miko[data-s=buang] .badan{transform:scale(1.02,.7)}
+#miko[data-s=buang] .ekor{animation:ekorTegak .6s ease-in-out infinite alternate}
+#miko[data-s=tidur] .mata-buka{display:none}
+#miko[data-s=tidur] .mata-tutup{display:inline}
+#miko[data-s=tidur] .kaki,#miko[data-s=tidur] .ekor{display:none}
+#miko .pose-tidur{display:none}
+#miko[data-s=tidur] .pose-tidur{display:inline}
+#miko[data-s=tidur] .badan{transform:translateY(8px) scale(1.08,.95);animation:napas 3s ease-in-out infinite alternate}
+#miko[data-s=tidur] .kepala{transform:translate(2px,30px) rotate(12deg)}
+#miko[data-s=kaget] .lompat{animation:kaget .5s cubic-bezier(.2,.8,.3,1)}
+#miko[data-s=senang] .lompat{animation:lompat .6s cubic-bezier(.3,.7,.4,1) 2}
+#miko[data-s=makan] .lompat{animation:makan .3s ease-in-out 6}
+#miko[data-s=sedih] .kepala{transform:translateY(4px) rotate(10deg)}
+#miko[data-s=sedih] .sprite{filter:saturate(.5)}
+#miko .gel{position:absolute;left:50%;bottom:92px;translate:-50% 0;background:var(--solid);color:var(--ink);padding:6px 12px;border-radius:14px;font-size:.8rem;width:max-content;max-width:200px;text-align:center;box-shadow:var(--tepi);opacity:0;transition:opacity .25s;pointer-events:none}
+#miko .gel::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;background:var(--solid);transform:translateX(-50%) rotate(45deg)}
+.miko-k{position:absolute;left:0;top:0;width:44px;height:44px;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.miko-k svg{width:26px;height:18px;display:block}
+.miko-mangkuk{opacity:.7;position:absolute;left:0;top:0;width:44px;height:26px;pointer-events:none}
+.miko-mangkuk svg{width:100%;height:100%;display:block}
+.miko-kasur{opacity:.7;position:absolute;left:0;top:0;width:96px;height:36px;pointer-events:none}
+#miko .noda{display:none}
+#miko[data-kotor] .noda{display:inline}
+#miko.minggir{opacity:.35;pointer-events:none}
+.miko-bola{position:absolute;left:0;top:0;width:48px;height:48px;display:grid;place-items:center;cursor:pointer;touch-action:manipulation;opacity:0;visibility:hidden}
+.miko-bola.ada{opacity:1;visibility:visible}
+.miko-bola svg{width:34px;height:34px;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.25))}
+#miko-panel{position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));width:min(300px,calc(100vw - 24px));max-height:62vh;overflow:auto;background:var(--solid);color:var(--ink);border-radius:18px;box-shadow:var(--tepi);padding:14px;z-index:7;display:none}
+#miko-panel.buka{display:block}
+@media(min-width:900px){#miko-panel{bottom:24px;right:24px}}
+#miko-panel button{background:#059669;color:#fff}
+#miko-panel button.sec{background:#d1fae5;color:#065f46}
+#miko-panel .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+#miko-panel .bar i{display:block;height:100%;background:#10b981;transition:width .4s}
+#miko-panel .pil{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#miko-panel .pil button{font-size:.8rem;min-height:44px}
+#miko-panel .ava{width:44px;height:44px;flex:none;border-radius:14px;background:#d1fae5;overflow:hidden}
+#miko-panel .ava svg{width:100%;height:100%;display:block}
+#miko-siswa .duo{margin-top:12px}
+@keyframes ekor{from{transform:rotate(-12deg)}to{transform:rotate(18deg)}}
+@keyframes ekorTegak{from{transform:rotate(30deg)}to{transform:rotate(45deg)}}
+@keyframes telinga{0%,88%,100%{transform:rotate(0)}92%{transform:rotate(-12deg)}96%{transform:rotate(6deg)}}
+@keyframes kedip{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes langkah{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes angkatKaki{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px) rotate(-25deg)}}
+@keyframes jilatKepala{0%,100%{transform:rotate(0)}50%{transform:rotate(-14deg)}}
+@keyframes tolehan{from{transform:rotate(-10deg)}to{transform:rotate(10deg)}}
+@keyframes napas{to{transform:translateY(8px) scale(1.11,.9)}}
+@keyframes lompat{0%,100%{transform:translateY(0)}40%{transform:translateY(-22px)}70%{transform:translateY(-4px)}}
+@keyframes kaget{0%{transform:scale(1)}35%{transform:translateY(-14px) scale(1.1,.94)}100%{transform:scale(1)}}
+@keyframes makan{50%{transform:scale(1.06,.94) translateY(2px)}}
+#miko[data-h=kiri] .zzz{left:0}
+#miko .zzz{display:none;position:absolute;left:58px;top:24px;width:30px;height:30px;pointer-events:none;font-weight:800;color:#6366f1}
+#miko[data-s=tidur] .zzz{display:block}
+#miko .zzz span{position:absolute;left:0;top:0;opacity:0;animation:zzz 2.8s ease-in infinite;font-size:12px}
+#miko .zzz span:nth-child(2){animation-delay:.9s;font-size:15px}
+#miko .zzz span:nth-child(3){animation-delay:1.8s;font-size:18px}
+@keyframes zzz{0%{opacity:0;transform:translate(0,10px) scale(.6)}25%{opacity:1}100%{opacity:0;transform:translate(14px,-26px) scale(1.1)}}
+#miko .ingus{display:none;transform-box:fill-box;transform-origin:50% 0}
+#miko[data-s=tidur] .ingus{display:inline;animation:ingus 3.2s ease-in-out infinite}
+@keyframes ingus{0%{transform:scale(.2);opacity:1}40%{transform:scale(1.8);opacity:1}52%{transform:scale(1.9);opacity:0}60%,100%{transform:scale(.2);opacity:0}}
+#miko .marah-g{display:none}
+#miko[data-s=marah] .marah-g{display:inline}
+#miko[data-s=marah] .lompat{animation:getar .18s linear infinite}
+#miko[data-s=marah] .ekor{animation:ekorTegak .3s ease-in-out infinite alternate}
+@keyframes getar{0%,100%{transform:translateX(-2px)}50%{transform:translateX(2px)}}
+#miko.kecil{scale:.6}
+#miko{touch-action:none}
+#miko-buka{position:fixed;right:12px;bottom:calc(68px + env(safe-area-inset-bottom));display:none;min-height:44px;padding:0 14px;font-size:.85rem;z-index:6;box-shadow:var(--tepi)}
+@media(min-width:900px){#miko-buka{right:24px;bottom:24px}}
+#miko-chip{position:fixed;left:8px;bottom:calc(68px + env(safe-area-inset-bottom));min-height:44px;padding:0 12px;font-size:.8rem;z-index:6}
+@media(min-width:900px){#miko-chip{left:auto;right:24px;bottom:24px}}
+#hewan.sembunyi>*{display:none!important}
+#hewan.sembunyi>#miko-buka{display:block!important}
+@media(prefers-reduced-motion:reduce){#miko *,#miko,#miko-panel *{animation:none!important;transition:none!important}}
+@media print{#hewan{display:none}}
+`;
+ document.head.append(cssEl);
+ const hewan=$('#hewan');
+ const el=document.createElement('div');el.id='miko';el.tabIndex=0;el.dataset.s='idle';el.dataset.h='kanan';
+ el.setAttribute('role','button');el.setAttribute('aria-label','MIKO, kucing peliharaan. Ketuk untuk membuka panel.');
+ el.innerHTML=`<div class="gel" role="status" aria-live="polite"></div><div class="lompat"><div class="sprite"><svg viewBox="0 0 100 100" aria-hidden="true">
+  <defs><radialGradient id="mk-putih" cx=".38" cy=".3" r=".75"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#d9dfea"/></radialGradient><radialGradient id="mk-oren" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fdba4d"/><stop offset="1" stop-color="#e8820c"/></radialGradient></defs>
+  <path class="ekor" d="M26 70Q6 68 10 46" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/>
+  <g class="kaki kaki-a"><rect x="30" y="74" width="8" height="17" rx="4" fill="#fff" stroke="#e2e8f0"/></g>
+  <g class="kaki kaki-b"><rect x="40" y="74" width="8" height="17" rx="4" fill="#fff" stroke="#e2e8f0"/></g>
+  <g class="kaki kaki-b"><rect x="54" y="74" width="8" height="17" rx="4" fill="#fff" stroke="#e2e8f0"/></g>
+  <g class="badan"><ellipse cx="45" cy="66" rx="26" ry="16" fill="url(#mk-putih)" stroke="#e2e8f0" stroke-width="1.2"/><ellipse cx="36" cy="60" rx="9" ry="7" fill="url(#mk-oren)" opacity=".9"/></g>
+  <g class="kaki kaki-a"><rect x="62" y="74" width="8" height="17" rx="4" fill="#fff" stroke="#e2e8f0"/></g>
+  <g class="noda" fill="#a8a29e" opacity=".75"><circle cx="30" cy="68" r="3.5"/><circle cx="50" cy="73" r="2.5"/><circle cx="55" cy="58" r="3"/></g>
+  <g class="kepala"><circle cx="68" cy="40" r="19" fill="url(#mk-putih)" stroke="#e2e8f0" stroke-width="1.2"/>
+   <ellipse cx="62" cy="28" rx="11" ry="7" fill="url(#mk-oren)" opacity=".9"/>
+   <polygon class="telinga" points="54,32 56,13 70,26" fill="#fff" stroke="#e2e8f0"/>
+   <polygon class="telinga" points="74,26 82,13 84,33" fill="#fff" stroke="#e2e8f0"/>
+   <ellipse cx="55" cy="47" rx="3.5" ry="2" fill="#fda4af" opacity=".6"/><ellipse cx="81" cy="47" rx="3.5" ry="2" fill="#fda4af" opacity=".6"/>
+   <g class="mata-buka"><ellipse cx="61.5" cy="39" rx="5.4" ry="6.4" fill="#fff" stroke="#334155" stroke-width=".8"/><g class="pupil"><ellipse cx="61.5" cy="39.6" rx="4.1" ry="5.1" fill="#b45309"/><ellipse cx="61.5" cy="39.8" rx="2.5" ry="4" fill="#111827"/><circle cx="63.0" cy="37.2" r="1.7" fill="#fff"/><circle cx="59.9" cy="42" r=".8" fill="#fff"/></g></g><g class="mata-buka"><ellipse cx="74.5" cy="39" rx="5.4" ry="6.4" fill="#fff" stroke="#334155" stroke-width=".8"/><g class="pupil"><ellipse cx="74.5" cy="39.6" rx="4.1" ry="5.1" fill="#b45309"/><ellipse cx="74.5" cy="39.8" rx="2.5" ry="4" fill="#111827"/><circle cx="76.0" cy="37.2" r="1.7" fill="#fff"/><circle cx="72.9" cy="42" r=".8" fill="#fff"/></g></g>
+   <path class="mata-tutup" d="M58 41Q62 37 66 41M70 41Q74 37 78 41" fill="none" stroke="#1f2937" stroke-width="2" stroke-linecap="round"/>
+   <path d="M67 45h3l-1.5 2z" fill="#f472b6"/>
+   <g class="ingus"><circle cx="68.5" cy="49" r="3" fill="#bfe9ff" stroke="#7dd3fc" stroke-width=".8"/></g>
+   <g class="marah-g"><path d="M57 33l8 4M79 33l-8 4" fill="none" stroke="#1f2937" stroke-width="2.4" stroke-linecap="round"/><path d="M62 50q3-3 6 0" fill="none" stroke="#1f2937" stroke-width="1.6" stroke-linecap="round"/></g>
+   <path d="M60 47q3 2 5-1M69 46q3 3 6 0" fill="none" stroke="#94a3b8" stroke-width="1" stroke-linecap="round"/>
+  </g>
+  <g class="pose-tidur" stroke="#e2e8f0"><path d="M20 72Q6 92 36 90Q50 90 56 87" fill="none" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/><ellipse cx="66" cy="89" rx="6" ry="3.5" fill="#fff"/><ellipse cx="80" cy="89" rx="6" ry="3.5" fill="#fff"/></g></svg></div></div><div class="zzz" aria-hidden="true"><span>Z</span><span>Z</span><span>Z</span></div>`;
+ const mangkukMakan=document.createElement('div');mangkukMakan.className='miko-mangkuk';
+ const mangkukMinum=document.createElement('div');mangkukMinum.className='miko-mangkuk';
+ const kasur=document.createElement('div');kasur.className='miko-kasur';kasur.innerHTML=KASUR;
+ hewan.append(kasur,mangkukMakan,mangkukMinum,el);
+ const gel=$('.gel',el);
+ const bola=document.createElement('div');bola.className='miko-bola';bola.tabIndex=0;bola.setAttribute('role','button');bola.setAttribute('aria-label','Bola MIKO. Ketuk untuk menendang.');bola.innerHTML=BOLA;hewan.append(bola);
+
+ const acak=(a,b)=>a+Math.random()*(b-a),pilih=l=>l[Math.floor(Math.random()*l.length)];
+ // area jelajah: seluruh area konten, di bawah header dan di atas navigasi
+ const bidang=()=>{const kiri=lebar.matches?252:8,kanan=Math.max(kiri,innerWidth-92),atas=lebar.matches?80:70,bawah=Math.max(atas,tinggi());return[kiri,kanan,atas,bawah]};
+ const tinggi=()=>innerHeight-84-(lebar.matches?16:72);
+ // cari tempat kosong; kalau layar penuh, menepi ke pojok kanan bawah
+ const titikAcak=()=>{const[kiri,kanan,atas,bawah]=bidang();for(let i=0;i<15;i++){const x=acak(kiri,kanan),y=acak(atas,bawah);if(!tutupi(x,y))return[x,y]}return[kanan,bawah]};
+ // posisi mangkuk: makan di kiri bawah, minum di sebelahnya. Kucing berdiri di depan mangkuk
+ const posMangkuk=()=>{const[kiri,,,bawah]=bidang();mangkukMakan.style.transform=`translate(${kiri+30}px,${bawah+66}px)`;mangkukMinum.style.transform=`translate(${kiri+84}px,${bawah+66}px)`;kasur.style.transform=`translate(${kiri+138}px,${bawah+60}px)`};
+ const titikMakan=()=>{const[kiri,,,bawah]=bidang();return[kiri+10,bawah]};
+ const titikMinum=()=>{const[kiri,,,bawah]=bidang();return[kiri+64,bawah]};
+ const titikKasur=()=>{const[kiri,,,bawah]=bidang();return[kiri+144,bawah]};
+ // apakah kucing di (x,y) menutupi tombol, isian, atau tabel
+ const tutupi=(x,y)=>menutupi(x,y,84,'button,input,select,textarea,a,label,summary,table,td,th');
+ const menutupi=(x,y,u,sel)=>[[.5,.36],[.2,.6],[.8,.6],[.5,.85]].some(([dx,dy])=>document.elementsFromPoint(x+dx*u,y+dy*u).some(e=>!hewan.contains(e)&&e.matches(sel)));
+ const posisi=()=>{const r=el.getBoundingClientRect();return[r.left,r.top]};
+ const tata=(x,y,ms)=>{el.style.transition=ms?`transform ${ms}ms linear`:'none';el.style.transform=`translate(${x}px,${y}px)`};
+ const gaya=s=>{el.dataset.s=s};
+
+ // kebutuhan: 0 buruk, 100 baik. Turun pelan per jam, kotoran mempercepat turunnya kebersihan
+ const KEY='miko-'+st.uid,ATUR={kenyang:70,senang:70,energi:70,bersih:70,sayang:50,kx:[],kotoranAt:0,t:Date.now()};
+ let M=ATUR;
+ try{M={...ATUR,...JSON.parse(localStorage.getItem(KEY)||'{}')}}catch{}
+ M.kx=(M.kx||[]).filter(Array.isArray);
+ if(!M.kotoranAt)M.kotoranAt=Date.now()+acak(2,4)*36e5;
+ const simpan=()=>{M.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(M))}catch{}};
+ const batasi=v=>Math.round(Math.max(0,Math.min(100,v)));
+ const LAJU={kenyang:-3,senang:-2,energi:-2.5,bersih:-1.5,sayang:-1};
+ function susut(){const jam=Math.min(24,(Date.now()-M.t)/36e5);
+  for(const k in LAJU)M[k]=batasi(M[k]+LAJU[k]*jam);
+  M.bersih=batasi(M.bersih-M.kx.length*jam);M.beban=Math.max(0,(M.beban||0)-jam*3);simpan()}
+ function beri(d){for(const k in d)M[k]=batasi(M[k]+d[k]);simpan();panelBar();gambarMangkuk()}
+ // beban: tiap pertanyaan dan tugas menambah beban; terlalu banyak = marah. Beban turun seiring waktu (lihat susut)
+ function marah(){M.beban=0;simpan();berhenti();sibuk=true;gaya('marah');bubble(pilih(['Grrr! Pertanyaan dan tugas terus, aku capek!','Cukup! Biarkan aku istirahat dulu!']));clearTimeout(t);t=setTimeout(()=>{sibuk=false;gaya('idle');jeda()},6000)}
+ function tambahBeban(n){M.beban=(M.beban||0)+n;if(M.beban>=6)return marah();simpan()}
+
+ // panel interaksi dan gelembung kata
+ const panel=document.createElement('div');panel.id='miko-panel';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Panel MIKO');
+ panel.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+  <div style="display:flex;gap:10px;align-items:center"><div class="ava">${$('#miko svg').outerHTML}</div><div><b>MIKO</b><br><small style="color:var(--mut)">Kucing SAHABA</small></div></div>
+  <button type="button" class="sec ico" data-tutup aria-label="Tutup panel">×</button></div>
+ <input id="miko-cari" type="search" placeholder="Cari menu cepat" aria-label="Cari menu cepat" autocomplete="off" style="margin-top:10px"><div id="miko-hasil" class="pil" aria-live="polite"></div>
+ <div id="miko-bar"></div>
+ <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:10px">
+  <button type="button" data-aksi="feed">Feed</button><button type="button" data-aksi="minum">Minum</button><button type="button" data-aksi="play">Play</button><button type="button" data-aksi="clean">Clean</button>
+  <button type="button" data-aksi="pet">Pet</button><button type="button" data-aksi="groom">Sisir</button><button type="button" data-aksi="sleep">Sleep</button>
+  <button type="button" data-aksi="chat">Chat</button><button type="button" data-aksi="menu" aria-expanded="false" aria-controls="miko-menu" >Cari Menu</button>
+  <button type="button" class="sec" data-aksi="kecil">Kecilkan</button><button type="button" class="sec" data-aksi="sembunyi" style="grid-column:span 2">Sembunyikan</button>
+ </div>
+ <div id="miko-menu" hidden>${[['',[['dashboard','Home']]],...NAV.map(([g,,a])=>[g,a])].map(([g,a])=>`<div class="pil">${g?`<small style="width:100%;color:var(--mut)">${g}</small>`:''}${a.map(([k,l])=>`<button type="button" class="sec" data-buka="${k}">${esc(l)}</button>`).join('')}</div>`).join('')}</div>
+ <div id="miko-makan" class="pil" hidden>${Object.keys(MAKAN).map(j=>`<button type="button" data-makan="${j}">${j}</button>`).join('')}</div>
+ <form id="miko-chat" hidden style="margin-top:10px"><input id="miko-tanya" maxlength="80" placeholder="Tanya MIKO, mis. cari absensi" aria-label="Tanya MIKO"><button style="margin-top:6px;width:100%">Tanya</button></form>
+ <div id="miko-jawab" role="status" aria-live="polite" style="margin-top:8px;font-size:.88rem"></div>`;
+ hewan.append(panel);
+ const panelBar=()=>{$('#miko-bar',panel).innerHTML=LABEL.map(([k,l])=>`<div style="margin-top:6px"><div style="display:flex;justify-content:space-between;font-size:.8rem"><span>${l}</span><b>${M[k]}%</b></div><div class="bar"><i style="width:${M[k]}%"></i></div></div>`).join('')};
+ const panelBuka=()=>{panelBar();panel.classList.add('buka')},panelTutup=()=>panel.classList.remove('buka');
+ const bubble=txt=>{gel.textContent=txt;gel.style.marginLeft='0px';const r=gel.getBoundingClientRect();gel.style.marginLeft=Math.max(8-r.left,0)+Math.min(innerWidth-8-r.right,0)+'px';gel.style.opacity=1;clearTimeout(bubble.t);bubble.t=setTimeout(()=>gel.style.opacity=0,2600)};
+ const tekan=(e,f)=>{e.onclick=f;e.onkeydown=k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();f()}}};
+ const gambarKotoran=()=>{$$('.miko-k',hewan).forEach(e=>e.remove());M.kx.forEach(k=>{const d=document.createElement('div');d.className='miko-k';d.innerHTML=SAMPAH;d.tabIndex=0;d.setAttribute('role','button');d.setAttribute('aria-label','Kotoran MIKO. Ketuk untuk membersihkan.');
+  // dijepit ke layar supaya tetap bisa diketuk setelah tablet diputar
+  d.style.transform=`translate(${Math.max(0,Math.min(innerWidth-44,k[0]-10))}px,${Math.max(0,Math.min(innerHeight-44,k[1]-14))}px)`;
+  tekan(d,()=>{M.kx=M.kx.filter(x=>x!==k);gambarKotoran();beri({bersih:12});bubble(pilih(['Makasih sudah dibersihkan!','Wangi lagi, meong!']))});hewan.append(d)})};
+ const gambarMangkuk=()=>{el.toggleAttribute('data-kotor',M.bersih<30);mangkukMakan.innerHTML=MANGKUK_MAKAN(M.kenyang<60);mangkukMinum.innerHTML=MANGKUK_MINUM};
+
+ // perilaku: jalan, diam, kegiatan, bola, dan kursor
+ let sibuk=false,t,tg,terakhir=Date.now(),kursor=null,kursorAt=0;
+ document.addEventListener('pointerdown',()=>{terakhir=Date.now()},{passive:true});
+ const lirik=e=>{const r=el.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/3,j=Math.hypot(dx,dy)||1;
+  el.style.setProperty('--mx',(el.dataset.h==='kiri'?-1:1)*dx/j*1.4+'px');el.style.setProperty('--my',dy/j*1.4+'px')};
+ document.addEventListener('pointerdown',lirik,{passive:true});
+ document.addEventListener('pointermove',e=>{kursor=[e.clientX,e.clientY];kursorAt=Date.now();lirik(e)},{passive:true});
+ const jeda=()=>{clearTimeout(t);t=setTimeout(aksi,acak(2500,6000))};
+ const tahan=(s,ms)=>{sibuk=true;gaya(s);clearTimeout(t);t=setTimeout(()=>{sibuk=false;gaya('idle');jeda()},ms)};
+ const berhenti=()=>{const[x,y]=posisi();tata(x,y,0);clearTimeout(t);sibuk=false};
+ // jalan ke (tx,ty) di area jelajah, lalu panggil selesai. Tanpa selesai, kembali diam dan jeda acak.
+ // kecepatan ikut suasana hati: senang berjalan lebih cepat, sedih lebih lambat
+ function ke(tx,ty,selesai){
+  const[kiri,kanan,atas,bawah]=bidang(),x=Math.min(kanan,Math.max(kiri,tx)),y=Math.min(bawah,Math.max(atas,ty)),[cx,cy]=posisi(),jarak=Math.hypot(x-cx,y-cy);
+  const lanjut=()=>{if(selesai)return selesai();sibuk=false;gaya('idle');jeda()};
+  if(jarak<24||diam.matches){lanjut();return false}
+  const lari=Math.random()<.2,kali=M.senang>70?1.25:M.senang<30?.8:1,ms=jarak/((lari?150:55)*kali)*1000;
+  el.dataset.h=x<cx?'kiri':'kanan';gaya(lari?'lari':'jalan');sibuk=true;
+  tata(x,y,ms);clearTimeout(t);t=setTimeout(lanjut,ms+80);return true;
+ }
+ // bola muncul, kucing mengejar, bola menggelinding; bisa diketuk untuk ditendang lagi. Hilang setelah 20 detik didiamkan
+ let tb;
+ const sembunyiBola=()=>{clearTimeout(tb);bola.classList.remove('ada')};
+ const taruhBola=(x,y,ms)=>{bola.style.transition=ms?`transform ${ms}ms cubic-bezier(.2,.8,.3,1)`:'none';bola.style.transform=`translate(${x}px,${y}px)`;bola.classList.add('ada');clearTimeout(tb);tb=setTimeout(sembunyiBola,20000)};
+ function kejar(n,bx,by){
+  if(n<=0)return tahan('senang',1500);
+  ke(bx-30,by-40,()=>{
+   const[kiri,kanan,atas,bawah]=bidang();
+   const nx=Math.min(kanan,Math.max(kiri,bx+acak(-110,110))),ny=Math.min(bawah,Math.max(atas,by+acak(-70,70)));
+   sibuk=true;taruhBola(nx,ny,700);t=setTimeout(()=>kejar(n-1,nx,ny),800);
+  });
+ }
+ function main(){
+  berhenti();const[bx,by]=titikAcak();
+  taruhBola(bx,by,0);
+  bubble(pilih(['Wah! Ayo! Aku siap mengejar bola!','Hup! Bolanya mau ke mana?']));
+  kejar(2,bx,by);
+ }
+ function tendang(){
+  const[nx,ny]=titikAcak();taruhBola(nx,ny,700);
+  if(el.dataset.s==='marah')return; // sedang marah: bola bergerak, MIKO cuek
+  berhenti();sibuk=true;gaya('idle');beri({senang:5,energi:-3});
+  bubble(pilih(['Hup! Tangkap!','Lagi, lagi!','Bolaku!']));
+  t=setTimeout(()=>kejar(1,nx,ny),300);
+ }
+ tekan(bola,tendang);
+ // mode bosan: kalau lama tidak disentuh, kucing datang ke pojok kanan atas dan minta perhatian
+ function bosan(){
+  terakhir=Date.now();const[,kanan,atas]=bidang();
+  ke(kanan-20,atas+10,()=>{bubble(pilih(['Meong... kamu sibuk ya? Aku di sini saja sambil tidur sebentar.','Bosan nih... main yuk?','Halo? Masih ada orang?']));tahan('bosan',25000)});
+ }
+ function ikutiKursor(){
+  const[kiri,kanan,atas,bawah]=bidang();
+  ke(kursor[0]+20,kursor[1]+10,()=>tahan('lihat',acak(2000,4000)));
+ }
+ // buang kotoran: berhenti, jongkok, tinggalkan kotoran, lalu pergi jilat badan
+ function buang(){
+  const[x,y]=posisi();M.kx.push([x,y+68]);M.kotoranAt=Date.now()+acak(2,4)*36e5;gambarKotoran();simpan();
+  berhenti();sibuk=true;gaya('buang');
+  toast('MIKO buang kotoran. Ketuk kotorannya untuk membersihkan.');
+  t=setTimeout(()=>{const[a,b]=titikAcak();ke(a,b,()=>tahan('jilat',2400))},1800);
+ }
+ function sapa(){
+  if(el.dataset.s==='tidur'){berhenti();sibuk=true;gaya('kaget');bubble(pilih(['HAH?! Siapa yang bangunin aku?!','Grrr... aku lagi tidur tau!']));beri({sayang:-5});t=setTimeout(()=>{gaya('marah');bubble('Grrr! Jangan ganggu aku tidur!');t=setTimeout(()=>{sibuk=false;gaya('idle');jeda()},5000)},700);return}
+  berhenti();sibuk=true;gaya('kaget');bubble(pilih(['Eh! Kaget tau!','Meong? Ada apa?','Wah, kamu datang!']));beri({sayang:1});
+  t=setTimeout(()=>{gaya('senang');bubble(pilih(['Purr... purr... nyaman sekali!','Wah! Ayo! Aku siap mengejar bola!','Yeay! Terima kasih sudah menyapa!']));t=setTimeout(()=>{sibuk=false;gaya('idle');jeda()},1600)},600);
+ }
+ function makan(j){berhenti();const[x,y]=titikMakan();ke(x,y,()=>{gaya('makan');beri(MAKAN[j]);beri({sayang:3});bubble(pilih(['Nyam nyam!','Enak sekali!','Makasih makanannya!'])); clearTimeout(t);sibuk=true;t=setTimeout(()=>{if(M.kenyang<85){sibuk=false;gaya('idle');return jeda()}bubble(pilih(['Kenyang... aku rebahan dulu ya.','Perutku penuh, purr...']));gaya('senang');t=setTimeout(()=>{sibuk=false;tahan('duduk',8000)},1300)},2600)})}
+ function minum(){berhenti();const[x,y]=titikMinum();ke(x,y,()=>{gaya('makan');beri({energi:5});bubble('Glek glek, segar!');tahan('makan',2000)})}
+ function aksi(){
+  if(sibuk)return;
+  if(document.hidden||hewan.classList.contains('sembunyi'))return jeda();
+  const rata=(M.kenyang+M.senang+M.energi+M.bersih+M.sayang)/5,r=Math.random();
+  if(diam.matches)return tahan(M.energi<30?'tidur':'duduk',acak(5000,10000));
+  if(tutupi(...posisi())){const[x,y]=titikAcak();return ke(x,y)}
+  if(M.bersih<30&&r<.3){bubble(pilih(['Ih, buluku lengket...','Aku gatal, bersihkan dong.']));return tahan('jilat',3000)}
+  if(M.kenyang<30&&r<.6){const[x,y]=titikMakan();return ke(x,y,()=>{bubble(pilih(MINTA));tahan('idle',3000)})}
+  if(M.energi<40&&r<.12)return minum();
+  if(M.energi<25&&r<.5)return tidur(acak(12000,25000));
+  if(M.energi<40&&r<.5)return tahan('duduk',acak(5000,10000));
+  if(Date.now()-terakhir>180000&&r<.6)return bosan();
+  if(rata<35&&r<.3)return tahan('sedih',acak(6000,9000));
+  if(kursor&&Date.now()-kursorAt<8000&&r<M.sayang/300)return ikutiKursor(); // makin sayang, makin sering nempel
+  if(M.senang>70&&r<.35)return main();
+  if(r<.5){const[x,y]=titikAcak();return ke(x,y)}
+  if(r<.6)return tahan('lihat',acak(3000,6000));
+  if(r<.68)return tahan('duduk',acak(4000,9000));
+  if(r<.76)return tahan('jilat',3000);
+  if(r<.84)return tahan('idle',acak(1500,3000));
+  if(r<.92)return main();
+  return tidur(acak(12000,25000));
+ }
+ function tidur(ms){const[x,y]=titikKasur();ke(x,y,()=>tahan('tidur',ms))}
+ function cekKotoran(){
+  if(!sibuk&&M.kx.length<3&&Date.now()>=M.kotoranAt&&M.kenyang>35)buang();
+ }
+ // tanya jawab: nama siswa, lalu menu (langsung dibuka), lalu langkah cara pakai
+ async function jawab(teks){
+  tambahBeban(1);
+  const out=$('#miko-jawab',panel),tk=normal(teks),howto=/\b(cara|bagaimana|gimana|langkah)\b/i.test(teks),fungsi=/\b(fungsi|kegunaan|gunanya)\b|\bapa itu\b/i.test(teks);
+  const p=t=>`<p style="margin:0 0 4px">${esc(t)}</p>`,tombol=k=>`<button type="button" class="sec" data-buka="${k}" style="width:100%;justify-content:flex-start;margin-top:4px">Buka ${esc(labelMenu(k))}</button>`;
+  const santai=obrolan(teks);if(santai){out.textContent=pilih(santai);return}
+  if((fungsi&&/\bini\b/i.test(teks))||/\bsedang\b.*\bdi\b|\bhalaman (ini )?apa\b/i.test(teks)){out.textContent=`Kamu sedang di ${labelMenu(halaman)}. ${FUNGSI[halaman]||''}`;return}
+  const tbl=cariTombol(teks);
+  if(tbl){out.innerHTML=p(`Tombol "${tbl[0]}" untuk ${tbl[2]}.`)+tombol(tbl[1]);return}
+  if(!tk.length){out.textContent='Ketik dulu, misalnya "buka absensi", nama siswa, atau "cara input nilai".';return}
+  const menu=cariMenu(teks),[faq,skor]=cariFaq(tk),perintah=/\b(buka|menu|halaman)\b/i.test(teks);
+  const daftar=(awal,L)=>p(awal)+L.slice(0,3).filter(x=>x[3]===L[0][3]).map(x=>tombol(x[0])).join('');
+  if(fungsi&&menu.length){const k=menu[0][0];out.innerHTML=p(FUNGSI[k])+tombol(k);return}
+  if(faq&&!perintah&&(howto||skor>=2)){out.innerHTML=p(faq.t)+tombol(faq.menu);return}
+  if(howto&&menu.length){const k=menu[0][0];out.innerHTML=p(FUNGSI[k])+tombol(k);return}
+  if(perintah&&menu.length){out.innerHTML=daftar('Meong, ini dia:',menu);return}
+  let sis=[];try{await loadSiswa();sis=cariSiswa(tk)}catch{}
+  if(sis.length===1){out.textContent=`Ini catatan ${sis[0].nama} di Home.`;panelTutup();return tampilSiswa(sis[0])}
+  if(sis.length>1){out.innerHTML=p('Siswa yang cocok:')+sis.slice(0,5).map(s=>`<button type="button" class="sec" data-siswa="${s.id}" style="width:100%;justify-content:flex-start;margin-top:4px">${esc(s.nama)} · ${esc(rn(s.rombel_id))}</button>`).join('');return}
+  if(menu.length){out.innerHTML=daftar('Ketemu:',menu);return}
+  if(faq){out.innerHTML=p(faq.t)+tombol(faq.menu);return}
+  out.textContent='Maaf, aku belum tahu jawabannya. Coba tanya nama menu, nama tombol, nama siswa, atau "cara input nilai".';
+ }
+ const labelMenu=k=>{const m=daftarMenu().find(x=>x[0]===k);return m?(m[2]?m[2]+' > ':'')+m[1]:k};
+ // cari siswa dari kata yang diketik: semua kata nama harus muncul (atau setengahnya bila nama panjang)
+ function cariSiswa(tk){
+  const kata=s=>s.nama.toLowerCase().split(/\s+/).filter(x=>x.length>1);
+  const pas=st.siswa.filter(s=>{const w=kata(s);return w.length&&w.every(x=>tk.includes(x))});
+  if(pas.length)return pas;
+  return st.siswa.filter(s=>{const w=kata(s),n=w.filter(x=>tk.includes(x)).length;return n>0&&n>=Math.ceil(w.length/2)});
+ }
+ // buka Home dengan grafik siswa, lalu tempel kartu catatan, nilai, presensi, hafalan
+ async function tampilSiswa(s){
+  st.g={rid:s.rombel_id,sid:s.id};
+  panelTutup();
+  await go('dashboard');
+  const[y1,y2]=TA.split('/'),dari=y1+'-07-01',sampai=y2+'-07-01';
+  const[nl,hf,cat,pr]=await Promise.all([
+   all(()=>sb.from('nilai').select('siswa_id,jenis_id,nilai').eq('siswa_id',s.id).eq('mapel_id',st.mapel.id)),
+   all(()=>sb.from('hafalan').select('surat,status').eq('siswa_id',s.id)),
+   q(sb.from('catatan').select('tanggal,tipe,isi').eq('siswa_id',s.id).order('tanggal',{ascending:false}).limit(5)),
+   all(()=>sb.from('presensi').select('status').eq('siswa_id',s.id).gte('tanggal',dari).lt('tanggal',sampai))]);
+  const J=tanpaTugas(),av=rekap(nl)[s.id]||{},c={H:0,I:0,S:0,A:0},hc=hitungH(hf);
+  pr.forEach(x=>{if(x.status in c)c[x.status]++});
+  const card=document.createElement('div');card.className='card';card.id='miko-siswa';
+  card.innerHTML=`<div class="head"><div><h2>${esc(s.nama)}</h2><small style="color:var(--mut)">Kelas ${esc(rn(s.rombel_id))} · ${esc(TA)}</small></div><button type="button" class="sec">Tutup</button></div>
+   <div class="duo">
+    <div class="card" style="margin:0"><b>Nilai</b>${J.filter(j=>av[j.id]!=null).map(j=>`<div class="item"><span>${esc(j.nama)}</span><b>${fmt(av[j.id])}</b></div>`).join('')||'<div class="empty">Belum ada nilai.</div>'}<p style="margin:8px 0 0">Nilai akhir: <b>${fmt(akhir(av,J))}</b></p></div>
+    <div class="card" style="margin:0"><b>Presensi</b><div class="item"><span>Hadir</span><b>${c.H}</b></div><div class="item"><span>Izin</span><b>${c.I}</b></div><div class="item"><span>Sakit</span><b>${c.S}</b></div><div class="item"><span>Alpa</span><b>${c.A}</b></div></div>
+    <div class="card" style="margin:0"><b>Hafalan</b><div class="item"><span>A / B / C</span><b>${hc.A} / ${hc.B} / ${hc.C}</b></div></div>
+    <div class="card" style="margin:0"><b>Catatan terbaru</b>${cat.map(x=>`<div class="item"><span>${esc(x.tanggal)} · ${esc(TP[x.tipe]||'')}</span><span>${esc(x.isi)}</span></div>`).join('')||'<div class="empty">Belum ada catatan.</div>'}</div>
+   </div>`;
+  card.querySelector('button').onclick=()=>card.remove();
+  $('#main').prepend(card);
+  const g=$('#grafik');if(g)card.after(g);
+  window.scrollTo(0,0);
+ }
+ const pasangTampil=on=>{hewan.classList.toggle('sembunyi',on);try{localStorage.setItem('miko-sembunyi',on?'1':'')}catch{}};
+ const buka=document.createElement('button');buka.id='miko-buka';buka.type='button';buka.textContent='Tampilkan MIKO';buka.setAttribute('aria-label','Tampilkan MIKO');buka.onclick=()=>pasangTampil(false);hewan.append(buka);
+ const chip=document.createElement('button');chip.type='button';chip.id='miko-chip';chip.textContent='MIKO';chip.setAttribute('aria-label','Buka panel MIKO');chip.hidden=true;chip.onclick=()=>panelBuka();hewan.append(chip);
+ panel.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-tutup'))return panelTutup();
+  if(b.dataset.buka){tambahBeban(1);panelTutup();return go(b.dataset.buka)}
+  if(b.dataset.siswa){const s=st.siswa.find(x=>x.id===b.dataset.siswa);if(s)return tampilSiswa(s)}
+  if(b.dataset.makan)return makan(b.dataset.makan);
+  const a=b.dataset.aksi;
+  if(a==='menu'){const m=$('#miko-menu',panel);m.hidden=!m.hidden;b.setAttribute('aria-expanded',!m.hidden)}
+  if(a==='minum'){panelTutup();minum()}
+  if(a==='feed'){const m=$('#miko-makan',panel);m.hidden=!m.hidden}
+  if(a==='chat'){const f=$('#miko-chat',panel);f.hidden=!f.hidden;if(!f.hidden)$('#miko-tanya',panel).focus()}
+  if(a==='play'){main();beri({senang:15,energi:-10,sayang:5})}
+  if(a==='pet'){berhenti();beri({sayang:15,senang:5});bubble(pilih(['Purr... purr... nyaman sekali!','Di situ, enak sekali...','Meong, lagi dong!']));tahan('senang',2200)}
+  if(a==='sleep'){panelTutup();berhenti();beri({energi:20});bubble(pilih(['Zzz... selamat malam.','Hoaam... bangunkan nanti ya.','Ke kasur dulu...']));tidur(20000)}
+  if(a==='groom'){berhenti();beri({bersih:10,sayang:4});bubble(pilih(['Rrr... bulu jadi rapi!','Enak sekali disisir!']));tahan('jilat',2400)}
+  if(a==='kecil'){const k=el.classList.toggle('kecil');try{localStorage.setItem('miko-kecil',k?'1':'')}catch{}}
+  if(a==='sembunyi'){panelTutup();pasangTampil(true)}
+  if(a==='clean'){if(!M.kx.length)return bubble('Sudah bersih kok!');M.kx=[];gambarKotoran();beri({bersih:35});bubble(pilih(['Makasih sudah dibersihkan!','Wangi lagi, meong!','Bersih! Kamu memang hebat.']))}
+ };
+ $('#miko-cari',panel).oninput=e=>{const q_=e.target.value.trim();$('#miko-hasil',panel).innerHTML=!q_?'':cariMenu(q_).slice(0,4).map(([k])=>`<button type="button" class="sec" data-buka="${k}">${esc(labelMenu(k))}</button>`).join('')||'<small style="color:var(--mut)">Tidak ada menu yang cocok.</small>'};
+ $('#miko-chat',panel).onsubmit=e=>{e.preventDefault();jawab($('#miko-tanya',panel).value)};
+
+ const isian=e=>e?.matches?.('input,select,textarea')&&!hewan.contains(e);
+ document.addEventListener('focusin',e=>{if(!isian(e.target))return;el.classList.add('minggir');sembunyiBola();berhenti();const[,kanan,,bawah]=bidang();ke(kanan,bawah)});
+ document.addEventListener('focusout',e=>{if(!isian(e.relatedTarget))el.classList.remove('minggir')});
+ let seret=null,geser=false;
+el.addEventListener('pointerdown',e=>{if(e.button>0)return;const r=el.getBoundingClientRect();seret={dx:e.clientX-r.left,dy:e.clientY-r.top,x:e.clientX,y:e.clientY};try{el.setPointerCapture(e.pointerId)}catch{}});
+el.addEventListener('pointermove',e=>{if(!seret)return;
+ if(!geser){if(Math.hypot(e.clientX-seret.x,e.clientY-seret.y)<8)return;geser=true;berhenti();sibuk=true;panelTutup();gaya('kaget')}
+ const[kiri,kanan,atas,bawah]=bidang();tata(Math.min(kanan,Math.max(kiri,e.clientX-seret.dx)),Math.min(bawah,Math.max(atas,e.clientY-seret.dy)),0)});
+const selesaiSeret=()=>{if(!seret)return;seret=null;if(geser){sibuk=false;gaya('idle');jeda();setTimeout(()=>geser=false,50)}};
+el.addEventListener('pointerup',selesaiSeret);el.addEventListener('pointercancel',selesaiSeret);
+el.onclick=()=>{
+  if(geser)return;
+  if(el.dataset.s==='marah')return bubble('Grrr! Aku masih marah!');
+  if(el.dataset.s==='tidur'){panelTutup();return sapa()}
+  if(panel.classList.contains('buka'))return panelTutup();
+  sapa();panelBuka()};
+ el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};
+ window.addEventListener('resize',()=>{posMangkuk();gambarKotoran();if(sibuk)return;const[kiri,kanan,atas,bawah]=bidang(),[x,y]=posisi();tata(Math.min(kanan,Math.max(kiri,x)),Math.min(bawah,Math.max(atas,y)),0)});
+
+ try{if(localStorage.getItem('miko-kecil'))el.classList.add('kecil');if(localStorage.getItem('miko-sembunyi'))pasangTampil(true)}catch{}
+ const cekTembus=()=>{if(document.hidden||seret)return;
+  const[x,y]=posisi(),t=!hewan.classList.contains('sembunyi')&&!panel.classList.contains('buka')&&menutupi(x,y,el.offsetWidth*(el.classList.contains('kecil')?.6:1),'button,input,select,textarea,a,label,summary');
+  el.classList.toggle('tembus',t);chip.hidden=!t};
+ setInterval(cekTembus,700);
+ posMangkuk();gambarMangkuk();gambarKotoran();susut();panelBar();
+ setInterval(()=>{susut();gambarMangkuk();cekKotoran();if(panel.classList.contains('buka'))panelBar()},6e4);
+ addEventListener('pagehide',simpan);
+ const[,kanan0,,bawah0]=bidang();tata(kanan0-40,bawah0,0);
+ setTimeout(()=>bubble(pilih(['Meooong! Akhirnya kamu datang!','Aku di sini, jalan-jalan dulu ya.'])),1500);
+ setTimeout(()=>{if(!sibuk)jeda()},1200); // jangan batalkan kegiatan yang sudah dimulai
+}
