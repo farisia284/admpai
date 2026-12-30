@@ -1937,22 +1937,40 @@ async function vSekolah(){
 
 /* cadangan & pulihkan */
 const TBL=['jenis_nilai','rombel','siswa','hafalan','presensi','nilai','jurnal','jadwal','kalender','catatan','atp','adm_dok','capaian'];
-async function unduhCadangan(){const data={profil:st.profil};for(const t of TBL)data[t]=await all(()=>sb.from(t).select('*'));
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({versi:1,data})],{type:'application/json'}));a.download='cadangan-'+ymd(new Date())+'.json';a.click();
+async function unduhCadangan(awalan){const data={profil:st.profil};for(const t of TBL)data[t]=await all(()=>sb.from(t).select('*'));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({versi:1,data})],{type:'application/json'}));a.download=(typeof awalan==='string'?awalan:'cadangan')+'-'+ymd(new Date())+'.json';a.click();
  try{localStorage.setItem('cadang',ymd(new Date()))}catch{}}
 // pengingat per perangkat, muncul bila sudah 7 hari atau lebih
 const umurCadangan=()=>{try{const t=localStorage.getItem('cadang');return t?Math.round((new Date(ymd(new Date()))-new Date(t))/864e5):null}catch{return 0}};
 async function vCadangan(){
  $('#main').innerHTML=`<div class="head"><div><h1>Cadangan & Pulihkan Data</h1></div></div>
  <div class="card"><h2>Buat cadangan</h2><p style="color:var(--mut)">Unduh seluruh data Anda ke satu file JSON.</p><button id="bk">Unduh Cadangan</button></div>
- <div class="card"><h2>Pulihkan dari cadangan</h2><p style="color:var(--mut)">Data dari file akan ditambahkan kembali. Pastikan file yang dipakai benar.</p><input type="file" id="rs" accept=".json"></div>`;
- $('#bk').onclick=unduhCadangan;
- $('#rs').onchange=async e=>{const f=e.target.files[0];if(!f)return;let b;try{b=JSON.parse(await f.text());if(b.versi!==1)throw 0}catch{return toast('File tidak valid',1)}
-  if(!await tanya('Pulihkan data dari file ini?'))return;
-  for(const t of TBL){const rows=(b.data[t]||[]).map(({user_id,...x})=>x.mapel_id?{...x,mapel_id:st.mapel.id}:x);for(let i=0;i<rows.length;i+=500)await q(sb.from(t).upsert(rows.slice(i,i+500)))}
-  const{user_id,...pr}=b.data.profil||{};
-  if(Object.keys(pr).length){await q(sb.from('profil').update(pr).eq('user_id',st.uid));Object.assign(st.profil,pr);TA=pr.tahun_ajaran||TA}
-  await loadJenis();await loadKelas();toast('Data dipulihkan');go('dashboard')};
+ <div class="card"><h2>Pulihkan dari cadangan</h2><p style="color:var(--mut)"><b>Semua data dan pengaturan akun ini dihapus, lalu diganti isi file.</b> Data lama akun ini diunduh dulu secara otomatis.</p><input type="file" id="rs" accept=".json"></div>`;
+ $('#bk').onclick=()=>unduhCadangan();
+ $('#rs').onchange=async e=>{const inp=e.target,f=inp.files[0];if(!f)return;let b;
+  try{b=JSON.parse(await f.text());if(b.versi!==1||!TBL.every(t=>Array.isArray(b.data[t]??[]))||!b.data.rombel||!b.data.siswa)throw 0}catch{inp.value='';return toast('File tidak valid',1)}
+  if(!await tanya('SEMUA data dan pengaturan akun ini akan DIHAPUS, lalu diganti isi file ini. Lanjutkan?')){inp.value='';return}
+  inp.disabled=true;
+  try{await unduhCadangan('sebelum-pulih');await timpa(b.data)}
+  catch(x){inp.disabled=false;inp.value='';return toast('Belum selesai. Pilih file yang sama sekali lagi.',1)}
+  toast('Data dipulihkan');halaman='';setTimeout(()=>location.reload(),1500)};
+}
+// hapus semua milik akun ini, lalu isi dari cadangan. ID dibuat baru supaya file dari akun lain tidak bentrok (RLS)
+// shortcut: bukan satu transaksi; kalau putus di tengah, pulihkan ulang file yang sama
+async function timpa(data){
+ const baru=new Map();
+ for(const t of TBL)for(const r of data[t]||[])if(typeof r.id==='string')baru.set(r.id,crypto.randomUUID());
+ for(const t of [...TBL].reverse()){
+  const ada=await q(sb.from(t).select('*').limit(1));
+  if(ada.length)await q(sb.from(t).delete().not(['id','siswa_id','atp_id','user_id'].find(k=>k in ada[0]),'is',null));
+ }
+ localStorage.removeItem(kAntre()); // presensi offline lama tidak boleh ikut terkirim
+ for(const t of TBL){
+  const rows=(data[t]||[]).map(({user_id,...x})=>{for(const k in x)if(baru.has(x[k]))x[k]=baru.get(x[k]);if(x.mapel_id)x.mapel_id=st.mapel.id;return x});
+  for(let i=0;i<rows.length;i+=500)await q(sb.from(t).insert(rows.slice(i,i+500)));
+ }
+ const{user_id,id,...pr}=data.profil||{};
+ if(Object.keys(pr).length)await q(sb.from('profil').update(pr).eq('user_id',st.uid));
 }
 
 </script>
